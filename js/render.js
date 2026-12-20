@@ -11,12 +11,35 @@ const BERGE = `<svg class="berge" width="1280" height="300" viewBox="0 0 1280 30
 <path d="M300 40L330 62L355 55L380 90L345 75L320 82ZM900 30L930 55L955 48L985 80L950 66L925 72ZM720 55L745 75L770 70L800 95L765 85Z" fill="rgba(255,255,255,0.07)"/>
 <path d="M0 300V215L140 160L250 200L380 140L520 210L660 165L800 220L950 150L1100 205L1280 170V300Z" fill="rgba(255,255,255,0.07)"/></svg>`;
 
+// Dezente Jahreszeit-Motive im Hintergrund (hinter den Kacheln)
+function zufall(i) { const x = Math.sin(i * 9301 + 49297) * 233280; return x - Math.floor(x); }
+
+function deko(jz) {
+  if (jz === 'fruehling' || jz === 'herbst') {
+    const farben = jz === 'herbst' ? ['#E8590C', '#D97706', '#B45309', '#C2410C'] : ['#F9A8D4', '#FBCFE8', '#FFFFFF', '#F472B6'];
+    const form = jz === 'herbst'
+      ? (f) => `<path d="M12 2l2 5 5-2-2 5 5 2-6 2 1 6-5-4-5 4 1-6-6-2 5-2-2-5 5 2z" fill="${f}"/><path d="M12 12v10" stroke="${f}" stroke-width="1.5"/>`
+      : (f) => `<g fill="${f}">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="12" cy="6" rx="3.6" ry="5" transform="rotate(${a} 12 12)"/>`).join('')}</g><circle cx="12" cy="12" r="2.4" fill="#FCD34D"/>`;
+    return `<div class="deko" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => {
+      const x = Math.round(zufall(i) * 1240), gr = 18 + Math.round(zufall(i + 50) * 16);
+      const dauer = 22 + Math.round(zufall(i + 100) * 16), verz = -Math.round(zufall(i + 150) * dauer);
+      return `<svg class="fall" style="left:${x}px;animation-duration:${dauer}s;animation-delay:${verz}s" width="${gr}" height="${gr}" viewBox="0 0 24 24">${form(farben[i % farben.length])}</svg>`;
+    }).join('')}</div>`;
+  }
+  if (jz === 'winter') {
+    const flocke = (x, y, g, r) => `<g transform="translate(${x} ${y}) scale(${g}) rotate(${r})" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" fill="none"><path d="M0-10v20M-8.7-5l17.4 10M-8.7 5L8.7-5M-2.5-7.5L0-5l2.5-2.5M-2.5 7.5L0 5l2.5 2.5"/></g>`;
+    return `<svg class="deko-statisch" width="1280" height="800" viewBox="0 0 1280 800" aria-hidden="true">
+${flocke(470, 112, 2.2, 10)}${flocke(1240, 300, 3, 25)}${flocke(30, 760, 3.4, 5)}${flocke(700, 790, 2.6, 40)}${flocke(1150, 780, 1.8, 15)}${flocke(460, 470, 1.6, 30)}</svg>`;
+  }
+  return '';
+}
+
 export function renderSeite(m, { pille, countdown }) {
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
   }
-  return `<div class="screen thema-${m.thema}">
-${m.thema === 'idar' ? BERGE : ''}
+  return `<div class="screen thema-${m.thema} jz-${m.jahreszeit}">
+${m.thema === 'idar' ? BERGE : deko(m.jahreszeit)}
 ${kopf(m, pille, countdown)}
 ${m.warnung ? warnZeile(m.warnung) : ''}
 <div class="haupt">
@@ -143,6 +166,7 @@ function kachel(k) {
   switch (k.typ) {
     case 'frost': return frostKachel(k);
     case 'giessen': return giessKachel(k);
+    case 'aussaat': return aussaatKachel(k);
     case 'pegel': return pegelKachel(k);
     case 'windsolar': return windSolarKachel(k);
     case 'solar': return solarKachel(k);
@@ -162,7 +186,19 @@ ${kopfzeile(MINI.blatt, 'Garten')}
 <div class="k-wert-zeile">${k.frost ? MINI.schneeflocke() : MINI.thermo()}<div class="k-wert${k.frost ? ' ton-frost' : ''}">${esc(k.wert)}</div></div>
 <div class="k-titel">${esc(k.titel)}</div>
 <div class="k-unter">${esc(k.unter)}</div>
-<div class="k-fuss ${k.genug ? 'ton-green' : 'ton-hi'}">${k.genug ? MINI.haken : MINI.tropfen}<span>${k.genug ? 'Genug Regen' : 'Eher trocken'}</span></div>
+${fussZeile(k.fuss)}
+</div>`;
+}
+
+const fussZeile = (f) => `<div class="k-fuss ${f.ok ? 'ton-green' : 'ton-hi'}">${f.ok ? MINI.haken : /trocken/.test(f.text) ? MINI.tropfen : MINI.warn('s-hi', 24)}<span>${esc(f.text)}</span></div>`;
+
+function aussaatKachel(k) {
+  return `<div class="karte kachel">
+${kopfzeile(MINI.spross, 'Garten')}
+<div class="k-wert-zeile">${k.spaetfrost ? MINI.schneeflocke() : MINI.thermo()}<div class="k-wert${k.spaetfrost ? ' ton-frost' : ''}">${esc(k.wert)}</div></div>
+<div class="k-titel">${esc(k.titel)}</div>
+<div class="k-unter">${esc(k.unter)}</div>
+${fussZeile(k.fuss)}
 </div>`;
 }
 

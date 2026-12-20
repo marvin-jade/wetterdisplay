@@ -150,6 +150,35 @@ export function demoDaten(name) {
       };
     },
   };
+  szenarien.fruehling = () => {
+    const jetzt = new Date(2027, 3, 17, 11, 15);
+    const s = {
+      jetzt, sonne: ['06:38', '20:26'], boden6: 11,
+      vergangen: Array.from({ length: 7 }, () => tag(15, 4, 2, 1, { et0: 2.2, uv: 4, rad: 15 })),
+      tage: [tag(17, 5, 1, 0, { uv: 5, rad: 19, et0: 3 }), tag(14, 3, 80, 4, { boe: 45 }), tag(12, 1, 3, 1), tag(16, 6, 2), tag(19, 8, 0)],
+      aktuell: { temp: 13, gefuehlt: 12, code: 1, boe: 18 },
+    };
+    return {
+      jetzt, wetter: wetterDaten(s), wetterIdar: wetterDaten({ ...s, aktuell: { ...s.aktuell, temp: 10 } }),
+      warnungen: [], warnungenIdar: [],
+      pegel: pegel(jetzt, 80, 95), normal: new Array(366).fill(10),
+      pollen: { hourly: { grass_pollen: [0, 2], birch_pollen: [20, 120, 80], alder_pollen: [5], mugwort_pollen: [0], ragweed_pollen: [0] } },
+    };
+  };
+  szenarien.herbst = () => {
+    const jetzt = new Date(2026, 9, 24, 15, 40);
+    const s = {
+      jetzt, sonne: ['08:21', '18:26'], bodenNacht: -3,
+      vergangen: Array.from({ length: 7 }, () => tag(12, 5, 61, 2, { et0: 0.9 })),
+      tage: [tag(11, 1, 2, 0, { boe: 35, rad: 7 }), tag(10, -1, 45, 0), tag(13, 6, 63, 7, { boe: 70 }), tag(12, 7, 61, 3, { boe: 55 }), tag(11, 4, 3, 0)],
+      aktuell: { temp: 10, gefuehlt: 8, code: 2, boe: 32 },
+    };
+    return {
+      jetzt, wetter: wetterDaten(s), wetterIdar: wetterDaten({ ...s, aktuell: { ...s.aktuell, temp: 8 } }),
+      warnungen: [], warnungenIdar: [],
+      pegel: pegel(jetzt, 74, 70), normal: new Array(366).fill(10),
+    };
+  };
   szenarien.idar = () => ({ ...szenarien.winter(), ansicht: 'idar' });
   szenarien.nacht = () => {
     const d = szenarien.winter();

@@ -10,7 +10,9 @@ Statische Seite (HTML/CSS/JS), gehostet auf GitHub Pages. Kein Server, keine Sch
 | Zustand | Link |
 |---|---|
 | Winter, Regen (Standard) | `?demo=winter` |
+| Frühling | `?demo=fruehling` |
 | Sommer, Sonne, hell | `?demo=sommer` |
+| Herbst | `?demo=herbst` |
 | Sturm-Alarm | `?demo=sturm` |
 | Idar-Oberstein | `?demo=idar` |
 | Nach Sonnenuntergang | `?demo=nacht` |
@@ -46,7 +48,12 @@ Fällt eine Quelle aus, zeigt die Seite die zuletzt gespeicherten Werte mit „S
 
 ## Annahmen (bitte prüfen)
 
-- **Sommer-Kacheln** (Gießen, UV, Pollen) von Mai bis September, sonst Winter-Kacheln (Frost).
+- **Jahreszeiten** meteorologisch: Frühling März–Mai, Sommer Juni–August, Herbst September–November, Winter Dezember–Februar.
+  - Frühling: helles Design grünlich, fallende Blüten; Garten-Kachel Spätfrost bzw. Bodentemperatur zum Säen (ab 10 °C); Pollen und UV als Hinweise; Solaranlage.
+  - Sommer: wie Entwurf `Hell` (Gießen/Wasserbilanz, UV, Pollen, Solaranlage).
+  - Herbst: helles Design warm/orange, fallendes Laub; Garten-Kachel Frost mit „Kübel reinholen!“ bei Nachtfrost; Wind & Solar.
+  - Winter: wie Entwurf `Main` (Nacht-/Bodenfrost, Wind & Solar), dezente Eiskristalle.
+  - Regen-, Nacht- und Sturm-Design bleiben in allen Jahreszeiten gleich.
 - **Hintergrund:** tagsüber hell, bei Regen blau, nach Sonnenuntergang dunkelblau, bei Sturm-Alarm dunkelgrau.
   Bewölkt, aber trocken am Tag zählt als hell.
 - **Sturm-Alarm:** laufende DWD-Warnung vor Sturm-/Orkanböen oder aktuelle Böen ab 75 km/h.

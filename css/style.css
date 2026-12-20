@@ -64,6 +64,35 @@ button { font: inherit; color: inherit; cursor: none; }
 }
 .berge { position: absolute; left: 0; bottom: 0; z-index: -1; }
 
+/* ---------- Jahreszeiten ---------- */
+
+.thema-hell.jz-fruehling {
+  --bg: linear-gradient(160deg, #F6FBF2 0%, #E2F3DA 55%, #CBE8C2 100%);
+  --uv-bg: rgba(245,166,35,0.16);
+}
+.thema-hell.jz-herbst {
+  --bg: linear-gradient(160deg, #FFF8EF 0%, #FBE7CD 55%, #F1CFA3 100%);
+  --hi: #C2410C;
+}
+.thema-regen.jz-herbst, .thema-nacht.jz-herbst { --hi: #FFB067; }
+.deko, .deko-statisch { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.deko .fall { position: absolute; top: -40px; opacity: 0.3; animation: dcFall 26s linear infinite; }
+.thema-hell .deko .fall { opacity: 0.6; }
+.jz-fruehling .deko .fall { animation-name: dcFallSanft; }
+@keyframes dcFall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(-40px, 440px) rotate(200deg); }
+  100% { transform: translate(20px, 880px) rotate(400deg); }
+}
+@keyframes dcFallSanft {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(30px, 440px) rotate(90deg); }
+  100% { transform: translate(-20px, 880px) rotate(180deg); }
+}
+.deko-statisch { opacity: 0.1; }
+.thema-hell .deko-statisch { opacity: 0.5; }
+.thema-hell .deko-statisch g { stroke: #9FB2C8; }
+
 /* SVG-Farbklassen */
 .c-sun { fill: var(--sun); } .s-sun { stroke: var(--sun); }
 .c-cloud { fill: var(--cloud); } .c-cloud2 { fill: var(--cloud2); } .s-cloud { stroke: var(--cloud2); }

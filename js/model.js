@@ -1,7 +1,7 @@
 // Aus den Rohdaten wird ein „Anzeige-Modell“: welche Texte, Zahlen,
 // Symbole, welches Design. Keine DOM-Zugriffe hier.
 
-import { SCHWELLE, SOMMER_MONATE } from './config.js';
+import { SCHWELLE, JAHRESZEIT } from './config.js';
 import { tagIndex } from './data.js';
 
 const WOCHENTAG_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -237,7 +237,8 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
 
   const h = stundenIndex(w, jetzt);
   const d = tagesIndex(w, jetzt);
-  const sommer = SOMMER_MONATE.includes(jetzt.getMonth() + 1);
+  const jahreszeit = JAHRESZEIT[jetzt.getMonth() + 1];
+  const sommer = jahreszeit === 'sommer';
   const cur = w.current;
   const sonnenaufgang = new Date(w.daily.sunrise[d]);
   const sonnenuntergang = new Date(w.daily.sunset[d]);
@@ -295,6 +296,7 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     }
   } else {
     if (sommer) { add(uvHinweis(w, d)); add(pollenHinweis(pollen?.data)); }
+    if (jahreszeit === 'fruehling') { add(pollenHinweis(pollen?.data)); add(uvHinweis(w, d)); }
     add(normalHinweis(w, d, normal));
   }
   if (hinweise.length < 2) add({ icon: 'sonneKlein', ton: 'uv', text: 'Heute bleibt es trocken' });
@@ -357,9 +359,15 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     kacheln.push({ typ: 'flut', fluss: 'Erft', pegel: pegelM });
     kacheln.push({ typ: 'windsolar', wind, solar });
   } else {
-    kacheln.push(sommer ? { typ: 'giessen', ...giessModell(w, d, h) } : { typ: 'frost', ...frostModell(w, d, h, jetzt) });
+    const garten = {
+      winter: () => ({ typ: 'frost', ...frostModell(w, d, h, jetzt, 'winter') }),
+      herbst: () => ({ typ: 'frost', ...frostModell(w, d, h, jetzt, 'herbst') }),
+      fruehling: () => ({ typ: 'aussaat', ...aussaatModell(w, d, h, jetzt) }),
+      sommer: () => ({ typ: 'giessen', ...giessModell(w, d, h) }),
+    }[jahreszeit]();
+    kacheln.push(garten);
     kacheln.push({ typ: 'pegel', fluss: 'Erft', pegel: pegelM });
-    kacheln.push(sommer ? { typ: 'solar', wind, solar } : { typ: 'windsolar', wind, solar });
+    kacheln.push(jahreszeit === 'sommer' || jahreszeit === 'fruehling' ? { typ: 'solar', wind, solar } : { typ: 'windsolar', wind, solar });
   }
 
   // Papa
@@ -371,12 +379,12 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
   else if (nass || hinweise[0]?.icon === 'tropfen') { stimmung = 'grummelig'; blase = 'Schirm nicht vergessen!'; }
   else if (istTag && (cur.weather_code <= 1)) {
     stimmung = 'strahlend';
-    blase = sommer && temp >= 18 ? 'Ab in den Garten!' : 'Herrliches Wetter!';
+    blase = (sommer || jahreszeit === 'fruehling') && temp >= 15 ? 'Ab in den Garten!' : jahreszeit === 'herbst' ? 'Schöner Herbsttag!' : 'Herrliches Wetter!';
   } else if (!istTag) { stimmung = 'heiter'; blase = jetzt.getHours() >= 18 ? 'Schönen Abend!' : 'Guten Morgen!'; }
   else { stimmung = 'heiter'; blase = 'Bleibt trocken heute.'; }
 
   return {
-    ort, thema, sommer,
+    ort, thema, sommer, jahreszeit,
     titel: ort === 'idar' ? 'Idar-Oberstein' : 'Kapellen',
     datum: fmtDatum(jetzt),
     uhr: fmtUhr(jetzt),
@@ -424,7 +432,7 @@ function solarStufe(mj) {
   return { text: 'Schwacher Tag', kurz: 'schwach', anteil: Math.max(0.06, v / 28), ton: 'muted' };
 }
 
-function frostModell(w, d, h, jetzt) {
+function frostModell(w, d, h, jetzt, jahreszeit) {
   // Kommende Nacht: von jetzt bis morgen 10 Uhr
   const zeiten = w.hourly.time;
   const ende = new Date(jetzt); ende.setDate(ende.getDate() + (jetzt.getHours() >= 10 ? 1 : 0)); ende.setHours(10, 0, 0, 0);
@@ -437,13 +445,18 @@ function frostModell(w, d, h, jetzt) {
   const bilanz = wasserBilanz(w, d);
   const regenBald = (w.daily.precipitation_sum[d] ?? 0) + (w.daily.precipitation_sum[d + 1] ?? 0) >= 2;
   const genug = bilanz >= -5 || regenBald;
-  if (bodenMin < 0 || luftMin < 0) {
+  const frostDa = bodenMin < 0 || luftMin < 0;
+  // Fußzeile: im Herbst Hinweis auf Kübelpflanzen, sonst Wasserbilanz
+  const fuss = jahreszeit === 'herbst' && luftMin < 0
+    ? { ok: false, text: 'Kübel reinholen!' }
+    : { ok: genug, text: genug ? 'Genug Regen' : 'Eher trocken' };
+  if (frostDa) {
     const nachts = luftMin < 0 ? 'Nachtfrost' : 'Bodenfrost nachts';
     const ab = luftMin < 0 ? abLuft : abBoden;
     const titel = luftMin < 0 && bodenMin < 0 ? 'Nacht- und Bodenfrost' : nachts;
-    return { wert: fmtTemp(Math.min(bodenMin, luftMin)), frost: true, titel, unter: new Date(ab) <= jetzt ? 'jetzt' : `ab ca. ${uhrText(ab)}`, genug };
+    return { wert: fmtTemp(Math.min(bodenMin, luftMin)), frost: true, titel, unter: new Date(ab) <= jetzt ? 'jetzt' : `ab ca. ${uhrText(ab)}`, fuss };
   }
-  return { wert: fmtTemp(Math.min(bodenMin, luftMin)), frost: false, titel: 'Kein Frost', unter: 'tiefster Wert heute Nacht', genug };
+  return { wert: fmtTemp(Math.min(bodenMin, luftMin)), frost: false, titel: 'Kein Frost', unter: 'tiefster Wert heute Nacht', fuss };
 }
 
 function wasserBilanz(w, d) {
@@ -484,4 +497,21 @@ function strassenModell(w, h, jetzt, dwdGlaette) {
   }
   if (bodenMin <= 0) return { wert: 'Vorsicht', ton: 'hi', unter: 'Reifglätte möglich', boden, rat: 'Morgens vorsichtig fahren' };
   return { wert: 'Frei', ton: 'green', unter: 'keine Glätte erwartet', boden, rat: 'Gute Fahrt!' };
+}
+
+function aussaatModell(w, d, h, jetzt) {
+  // Frühling: Spätfrost in der kommenden Nacht? Sonst: Boden warm genug zum Säen?
+  const frost = frostModell(w, d, h, jetzt, 'fruehling');
+  const boden = w.hourly.soil_temperature_6cm[h];
+  if (frost.frost) {
+    return { spaetfrost: true, wert: frost.wert, titel: 'Spätfrost nachts', unter: frost.unter, fuss: { ok: false, text: 'Blüten schützen!' } };
+  }
+  const warm = boden != null && boden >= SCHWELLE.aussaatBoden;
+  return {
+    spaetfrost: false,
+    wert: boden != null ? `${fmtZahl(boden)}°` : '–',
+    titel: 'Boden (6 cm)',
+    unter: `Nacht: tiefstens ${frost.wert}`,
+    fuss: { ok: warm, text: warm ? 'Gut zum Säen' : 'Zu kalt zum Säen' },
+  };
 }

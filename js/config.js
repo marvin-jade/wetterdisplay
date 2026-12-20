@@ -32,8 +32,11 @@ export const ALT_NACH = {
   pegel: 2 * 60 * 60 * 1000,
 };
 
-// Sommer-Kacheln (Gießen, UV, Pollen) in diesen Monaten (1 = Januar)
-export const SOMMER_MONATE = [5, 6, 7, 8, 9];
+// Jahreszeit je Monat (meteorologisch). Bestimmt Kacheln, Hinweise und Farben.
+export const JAHRESZEIT = {
+  1: 'winter', 2: 'winter', 3: 'fruehling', 4: 'fruehling', 5: 'fruehling', 6: 'sommer',
+  7: 'sommer', 8: 'sommer', 9: 'herbst', 10: 'herbst', 11: 'herbst', 12: 'winter',
+};
 
 export const SCHWELLE = {
   sturmBoeen: 75, // km/h: ab hier Alarm-Modus Wind (auch ohne DWD-Warnung)
@@ -41,5 +44,6 @@ export const SCHWELLE = {
   boeenGelb: 60, // km/h: Böen-Zahl wird orange
   hitze: 30, // °C Tageshöchstwert: Plakette „Hitze“
   trockenMm: 0.5, // mm/Tag: darunter „trocken“
-  giessenBilanz: -10, // mm Wasserbilanz 7 Tage: darunter „Abends gießen“
+  giessenBilanz: -10,
+  aussaatBoden: 10, // °C Bodentemperatur (6 cm): ab hier „warm genug zum Säen“ // mm Wasserbilanz 7 Tage: darunter „Abends gießen“
 };
