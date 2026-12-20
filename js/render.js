@@ -1,6 +1,6 @@
 // Baut das HTML der Seite aus dem Anzeige-Modell (Aufbau wie in den Entwürfen).
 
-import { wetterSymbol, papaGesicht, MINI } from './icons.js';
+import { wetterSymbol, papaGesicht, MINI, tonne } from './icons.js';
 import { SPRUCH_BILD } from './spruchbilder.js';
 import { fmtTemp, fmtZahl } from './model.js';
 import { SCHWELLE } from './config.js';
@@ -180,6 +180,7 @@ function kachel(k) {
     case 'flut': return flutKachel(k);
     case 'radar': return radarKachel(k);
     case 'mond': return mondKachel(k);
+    case 'abfall': return abfallKachel(k);
     default: return '';
   }
 }
@@ -389,5 +390,18 @@ ${kopfzeile(MINI.mond, 'Mond')}
 <div class="k-wert-zeile">${mondBild(k.anteil)}<div class="k-wert k-wert-48">${esc(k.prozent)}<span class="einheit"> %</span></div></div>
 <div class="k-titel">${esc(k.name)}</div>
 <div class="k-unter k-unten">${esc(k.naechstes)}</div>
+</div>`;
+}
+
+// ---------- Müllabfuhr ----------
+
+function abfallKachel(k) {
+  const gross = k.arten.length <= 2 ? 56 : 42;
+  return `<div class="karte kachel${k.jetztWichtig ? ' kachel-abfall' : ''}">
+${kopfzeile(MINI.tonne, 'Müllabfuhr')}
+<div class="k-titel abfall-wann${k.jetztWichtig ? ' ton-hi' : ''}">${esc(k.wann)}</div>
+<div class="abfall-tonnen">${k.arten.map((a) => tonne(a, gross)).join('')}</div>
+<div class="k-titel abfall-namen">${esc(k.namen.join(' · '))}</div>
+${k.hinweis ? `<div class="k-unter k-unten">${esc(k.hinweis)}</div>` : ''}
 </div>`;
 }

@@ -76,6 +76,17 @@ Im Normalfall wechseln unten zwei Plätze alle 10 Minuten:
 Bei Sturm- oder Hochwasser-Alarm und in der Idar-Ansicht wechselt nichts.
 Demo der Kacheln: `?demo=winter&wechsel=1` (0 bis 5).
 
+## Müllabfuhr
+
+`data/abfall.json` enthält die Abfuhrtermine 2027 für die Bezirke Restmüll 3, Bio 3,
+Papier 6, Gelbe Tonne 1, dazu Weihnachtsbaum (12.1.) und das Schadstoffmobil am
+Kirmesplatz Kapellen. Übertragen aus dem
+[Abfallkalender Grevenbroich 2027 von Schönmackers](https://www.schoenmackers.de/rund-um-service-abfallkalender-2027/)
+(PDF, Farben der Kästchen ausgewertet). Die Kachel läuft im Wechsel mit; ab 14 Uhr am
+Vortag bis 10 Uhr am Abfuhrtag steht sie fest („Morgen“ / „Heute“).
+Außerhalb von `gueltig` wird nichts angezeigt. **Jedes Jahr neu übertragen**, sobald
+das neue PDF erscheint (meist im Dezember).
+
 ## Rheinische Wettersprüche
 
 Bei bestimmten Wetterlagen steht in der linken Karte unter den Hinweisen dezent ein

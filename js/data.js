@@ -178,3 +178,7 @@ export const holeRhein = () => mitCache('rhein', async () => {
   const kenn = Object.fromEntries((w?.characteristicValues || []).map((c) => [c.shortname, c.value]));
   return { kenn, werte: werte.map((m) => [m.timestamp, m.value]) };
 });
+
+// ---------- Müllabfuhr (aus dem Abfallkalender-PDF übertragen) ----------
+
+export const holeAbfall = () => mitCache('abfall', () => holeJson('data/abfall.json?t=' + Math.floor(Date.now() / 3600e3)));

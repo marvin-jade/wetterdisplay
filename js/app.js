@@ -1,7 +1,7 @@
 // Steuerung: Daten regelmäßig holen, Ansicht wechseln, neu zeichnen.
 
 import { INTERVALL } from './config.js';
-import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, holeRadar, holeRhein, ausCache } from './data.js';
+import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, holeRadar, holeRhein, holeAbfall, ausCache } from './data.js';
 import { baueModell, pillenModell, fmtUhr, SPRUECHE } from './model.js';
 import { renderSeite } from './render.js';
 import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
@@ -12,7 +12,7 @@ const demoName = params.get('demo');
 const zustand = {
   ansicht: 'kapellen',
   idarBis: 0,
-  wetter: null, wetterIdar: null, warnungen: null, warnungenIdar: null, pegel: null, pollen: null, normal: null, radar: null, rhein: null,
+  wetter: null, wetterIdar: null, warnungen: null, warnungenIdar: null, pegel: null, pollen: null, normal: null, radar: null, rhein: null, abfall: null,
   demoJetzt: null,
   fotos: {},
 };
@@ -81,6 +81,7 @@ const QUELLEN = {
   pollen: [INTERVALL.pollen, async () => { zustand.pollen = await holePollen(); }],
   radar: [INTERVALL.radar, async () => { zustand.radar = await holeRadar(); }],
   rhein: [INTERVALL.rhein, async () => { zustand.rhein = await holeRhein(); }],
+  abfall: [INTERVALL.abfall, async () => { zustand.abfall = await holeAbfall(); }],
   normal: [24 * 3600e3, async () => { zustand.normal = await holeNormalwerte(); }],
 };
 
@@ -117,6 +118,7 @@ function startDemo() {
       warnungen: huelle(d.warnungen), warnungenIdar: huelle(d.warnungenIdar),
       pegel: huelle(d.pegel), pollen: d.pollen ? huelle(d.pollen) : null, normal: d.normal,
       radar: d.radar ? huelle(d.radar) : null, rhein: d.rhein ? huelle(d.rhein) : null,
+      abfall: d.abfall ? huelle(d.abfall) : null,
     });
     zeichnen();
     document.documentElement.dataset.bereit = '1';
@@ -132,6 +134,7 @@ function startEcht() {
   zustand.pegel = ausCache('pegel');
   zustand.radar = ausCache('radar');
   zustand.rhein = ausCache('rhein');
+  zustand.abfall = ausCache('abfall');
   zustand.pollen = ausCache('pollen');
   zeichnen();
   aktualisieren(true).then(() => { document.documentElement.dataset.bereit = '1'; });

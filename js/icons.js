@@ -129,6 +129,7 @@ export function papaGesicht(stimmung, foto) {
 
 // Kleine Symbole für Kopfzeilen der Kacheln und Hinweise
 export const MINI = {
+  tonne: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round" aria-hidden="true" class="s-lo"><path d="M4 7h16M9 7V4h6v3M6 7l1.2 13h9.6L18 7"/></svg>',
   radar: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="s-lo"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg>',
   mond: '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path class="c-sun" d="M15 3a9 9 0 1 0 6 15.5A8 8 0 0 1 15 3z"/></svg>',
   blatt: '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path class="c-green" d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path class="s-bg" d="M5 19l7-7" stroke-width="1.6" stroke-linecap="round"/></svg>',
@@ -151,3 +152,16 @@ export const MINI = {
   haus: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="s-text"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
   chevron: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="s-muted"><path d="M9 6l6 6-6 6"/></svg>',
 };
+
+// Mülltonne in der Farbe der Abfallart
+const TONNE_FARBE = { rest: '#7d848c', bio: '#8b5a3c', papier: '#2f6fb8', gelb: '#f2c200' };
+export function tonne(art, size = 52) {
+  if (art === 'baum') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l9 12h-5l7 10h-6l6 8H9l6-8H9l7-10h-5z" fill="#3f9e4d"/><rect x="18" y="33" width="4" height="5" fill="#8b5a3c"/></svg>`;
+  }
+  if (art === 'schadstoff') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="6" fill="#e2574c"/><path d="M20 10l9 17H11z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 16v5M20 24v.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  }
+  const f = TONNE_FARBE[art] || '#888';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="7" width="26" height="5" rx="2" fill="${f}"/><path d="M9 13h22l-2 22H11z" fill="${f}"/><path d="M15 17v14M20 17v14M25 17v14" stroke="rgba(0,0,0,0.2)" stroke-width="1.6"/><circle cx="13" cy="36" r="2.4" fill="#333"/><circle cx="27" cy="36" r="2.4" fill="#333"/></svg>`;
+}

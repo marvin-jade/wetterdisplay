@@ -30,6 +30,7 @@ export const INTERVALL = {
   radar: 5 * 60 * 1000, // DWD-Radar über Bright Sky
   rhein: 15 * 60 * 1000, // PEGELONLINE Düsseldorf
   kachelWechsel: 10 * 60 * 1000, // wechselnde Kacheln
+  abfall: 6 * 60 * 60 * 1000, // data/abfall.json (feste Termine)
   versionCheck: 30 * 60 * 1000, // neue Version der Seite? -> neu laden
   neuLaden: 6 * 60 * 60 * 1000, // Seite spätestens alle 6 Std. neu laden
   idarZurueck: 2 * 60 * 1000, // Idar-Ansicht: nach 2 Min. zurück

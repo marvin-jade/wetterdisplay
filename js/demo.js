@@ -229,5 +229,9 @@ export function demoDaten(name) {
   }[name] || [0, 208, 214];
   d.radar = d.radar || radarDemo(d.jetzt, extra[0]);
   d.rhein = d.rhein || rheinDemo(d.jetzt, extra[1], extra[2]);
+  // Müllabfuhr: in der Nacht-Demo morgen Restmüll + Gelbe Tonne (steht dann fest), sonst übermorgen
+  const iso = (plus) => { const x = new Date(d.jetzt); x.setDate(x.getDate() + plus); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  d.abfall = d.abfall || { gueltig: ['2000-01-01', '2099-12-31'], schadstoffOrt: 'Kapellen, Kirmesplatz Am Burghof, 11–12 Uhr',
+    termine: [{ datum: iso(name === 'nacht' ? 1 : 2), art: 'rest' }, { datum: iso(name === 'nacht' ? 1 : 2), art: 'gelb' }, { datum: iso(5), art: 'papier' }] };
   return d;
 }

@@ -332,3 +332,10 @@ button { font: inherit; color: inherit; cursor: none; }
 .mond-dunkel { fill: var(--roehre); stroke: var(--card-border); stroke-width: 1.5; }
 .mond-hell { fill: #f3e7b8; }
 .mond-bild { flex: none; }
+
+/* ---------- Müllabfuhr ---------- */
+.abfall-wann { font-size: 30px; font-weight: 800; }
+.abfall-tonnen { display: flex; gap: 6px; margin-top: 4px; }
+.abfall-tonnen svg { flex: none; }
+.abfall-namen { line-height: 1.2; }
+.kachel-abfall { border-color: var(--hi); border-width: 2px; }

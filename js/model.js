@@ -229,7 +229,7 @@ function pegelModell(s, jetzt) {
 
 // ---------- Hauptfunktion ----------
 
-export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warnungenIdar, pegel, pollen, normal, radar, rhein, takt: taktVorgabe }) {
+export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warnungenIdar, pegel, pollen, normal, radar, rhein, abfall, takt: taktVorgabe }) {
   const ort = ansicht === 'idar' ? 'idar' : 'kapellen';
   const wRes = ort === 'idar' ? wetterIdar : wetter;
   const w = wRes?.data;
@@ -380,8 +380,11 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
       ...(radarM ? [{ typ: 'radar', ...radarM }] : []),
       { typ: 'mond', ...mondModell(jetzt) },
     ];
-    // Kommt in der nächsten Stunde Regen, bleibt das Radar stehen
-    kacheln.push(radarM?.bald ? { typ: 'radar', ...radarM } : dritte[takt % dritte.length]);
+    const abfallM = abfallModell(abfall, jetzt);
+    if (abfallM) dritte.push({ typ: 'abfall', ...abfallM });
+    // Vorrang: Tonne raus (Vorabend/Morgen), dann Regen in der nächsten Stunde
+    kacheln.push(abfallM?.jetztWichtig ? { typ: 'abfall', ...abfallM }
+      : radarM?.bald ? { typ: 'radar', ...radarM } : dritte[takt % dritte.length]);
   }
 
   // Papa
@@ -655,4 +658,42 @@ export function mondModell(jetzt) {
     ? (bisVoll < 0.5 ? 'Heute Vollmond' : `Vollmond ${datum(bisVoll)}`)
     : (bisNeu < 0.5 ? 'Heute Neumond' : `Neumond ${datum(bisNeu)}`);
   return { anteil, beleuchtet, name, prozent: Math.round(beleuchtet * 100), naechstes };
+}
+
+// ---------- Müllabfuhr ----------
+// Termine aus data/abfall.json. Wichtig ab 14 Uhr am Vortag bis 10 Uhr am Abfuhrtag.
+
+export const ABFALL_NAME = {
+  rest: 'Restmüll', bio: 'Biotonne', papier: 'Papier', gelb: 'Gelbe Tonne',
+  baum: 'Weihnachtsbaum', schadstoff: 'Schadstoffmobil',
+};
+const ABFALL_REIHE = ['rest', 'bio', 'papier', 'gelb', 'baum', 'schadstoff'];
+
+export function abfallModell(res, jetzt) {
+  const a = res?.data;
+  if (!a?.termine?.length) return null;
+  const heute = isoTag(jetzt);
+  // Nur zeigen, solange der Kalender den heutigen Tag abdeckt
+  if (heute < a.gueltig[0] || heute > a.gueltig[1]) return null;
+  const morgenD = new Date(jetzt); morgenD.setDate(morgenD.getDate() + 1);
+  const morgen = isoTag(morgenD);
+  const std = jetzt.getHours();
+  const am = (tag) => a.termine.filter((t) => t.datum === tag).map((t) => t.art)
+    .sort((x, y) => ABFALL_REIHE.indexOf(x) - ABFALL_REIHE.indexOf(y));
+  let wann, arten, jetztWichtig = false;
+  if (std < 10 && am(heute).length) { wann = 'Heute'; arten = am(heute); jetztWichtig = true; }
+  else if (std >= 14 && am(morgen).length) { wann = 'Morgen'; arten = am(morgen); jetztWichtig = true; }
+  else {
+    const naechster = a.termine.find((t) => t.datum > heute || (t.datum === heute && std < 10));
+    if (!naechster) return null;
+    arten = am(naechster.datum);
+    const d = new Date(naechster.datum + 'T12:00');
+    wann = naechster.datum === heute ? 'Heute' : naechster.datum === morgen ? 'Morgen'
+      : `${WOCHENTAG_KURZ[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.`;
+  }
+  return {
+    wann, jetztWichtig, arten,
+    namen: arten.map((x) => ABFALL_NAME[x]),
+    hinweis: arten.includes('schadstoff') ? a.schadstoffOrt : (jetztWichtig && wann === 'Morgen' ? 'Heute Abend rausstellen' : null),
+  };
 }
