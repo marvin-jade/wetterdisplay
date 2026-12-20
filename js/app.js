@@ -4,6 +4,7 @@ import { INTERVALL } from './config.js';
 import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, ausCache } from './data.js';
 import { baueModell, pillenModell, fmtUhr } from './model.js';
 import { renderSeite } from './render.js';
+import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
 
 const params = new URLSearchParams(location.search);
 const demoName = params.get('demo');
@@ -13,6 +14,7 @@ const zustand = {
   idarBis: 0,
   wetter: null, wetterIdar: null, warnungen: null, warnungenIdar: null, pegel: null, pollen: null, normal: null,
   demoJetzt: null,
+  fotos: {},
 };
 
 const buehne = document.getElementById('buehne');
@@ -29,7 +31,7 @@ function zeichnen() {
   const m = baueModell({ ...zustand, ansicht: zustand.ansicht, jetzt: t });
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
-  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '' });
+  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: zustand.fotos });
   if (html !== letztesHtml) {
     buehne.innerHTML = html;
     letztesHtml = html;
@@ -136,4 +138,8 @@ function startEcht() {
 
 window.addEventListener('resize', skalieren);
 skalieren();
-if (demoName) startDemo(); else startEcht();
+if (params.has('fotos')) {
+  zeigeFotoEinstellungen(buehne);
+} else {
+  ladeFotos().then((f) => { zustand.fotos = f; if (demoName) startDemo(); else startEcht(); });
+}

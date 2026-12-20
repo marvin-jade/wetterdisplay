@@ -132,6 +132,8 @@ button { font: inherit; color: inherit; cursor: none; }
 .countdown { font-size: 16px; color: var(--muted); }
 .kopf-rechts { display: flex; align-items: center; gap: 20px; }
 .papa { display: flex; align-items: center; gap: 10px; }
+.papa-foto { width: 68px; height: 68px; border-radius: 50%; padding: 3px; flex: none; }
+.papa-foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .blase { padding: 10px 16px; border-radius: 16px; background: var(--bubble-bg); color: var(--bubble-text); font-size: 20px; font-weight: 700; white-space: nowrap; }
 .blase-alarm { background: var(--alarm); color: #2A0000; font-weight: 800; }
 .uhr { font-size: 56px; font-weight: 800; letter-spacing: -0.02em; min-width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -269,6 +271,15 @@ button { font: inherit; color: inherit; cursor: none; }
 .flut-verlauf { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .flut-verlauf .k-klein { margin-top: 4px; }
 
+.fotos-raster { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-content: center; }
+.foto-karte { padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.foto-gross { width: 170px; height: 170px; margin-bottom: 8px; }
+.foto-gross svg { width: 170px; height: 170px; }
+.foto-gross img { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; }
+.knopf { margin-top: 8px; padding: 12px 18px; border-radius: 14px; background: #FFC266; color: #3A2400; font-size: 20px; font-weight: 700; border: 0; cursor: pointer; }
+.knopf-leise { background: rgba(255,255,255,0.12); color: #FFFFFF; font-size: 17px; }
+.fotos-seite a.pille { text-decoration: none; color: inherit; font-size: 24px; font-weight: 700; cursor: pointer; }
+.fotos-seite, .fotos-seite * { cursor: auto; }
 .laden { margin: auto; font-size: 32px; font-weight: 700; color: var(--muted); }
 
 /* ---------- Animationen (dezent, aus den Entwürfen) ---------- */

@@ -62,8 +62,16 @@ Fällt eine Quelle aus, zeigt die Seite die zuletzt gespeicherten Werte mit „S
 - **Solar:** nur grob „schwach / mittel / gut / sehr gut“ nach Globalstrahlung des Tages, bis kWp und Dachausrichtung bekannt sind.
 - **Pollen-Stufen** sind grobe eigene Grenzen (Pollen/m³), keine amtliche DWD-Skala.
 - **Straßenglätte (Idar):** Bodentemperatur ≤ 0,5 °C und Niederschlag in den Stunden davor, oder DWD-Glättewarnung.
-- **Papa-Gesicht:** gezeichnete Figur aus dem Entwurf, bis echte Fotos da sind. Fünfte Stimmung „heiter“
+- **Papa-Gesicht:** Foto, wenn auf dem Tablet eins hinterlegt ist (siehe unten), sonst die gezeichnete Figur aus dem Entwurf. Fünfte Stimmung „heiter“
   (Brille, Lächeln) für trockenes, bewölktes Wetter und abends.
+
+## Papa-Fotos
+
+Auf dem Tablet `https://marvin-jade.github.io/wetterdisplay/?fotos` öffnen und je Stimmung
+(strahlend, heiter, grummelig, frierend, erschrocken) ein Foto wählen. Die Fotos werden
+quadratisch zugeschnitten und **nur im Browser dieses Geräts** gespeichert, nicht im Repository.
+Fehlt ein Foto, zeigt die Seite die gezeichnete Figur. Achtung: Löscht man die Browserdaten
+von Fully Kiosk, sind auch die Fotos weg.
 
 ## Tablet einrichten (Fully Kiosk Browser)
 

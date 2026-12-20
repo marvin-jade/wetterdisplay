@@ -34,13 +34,13 @@ ${flocke(470, 112, 2.2, 10)}${flocke(1240, 300, 3, 25)}${flocke(30, 760, 3.4, 5)
   return '';
 }
 
-export function renderSeite(m, { pille, countdown }) {
+export function renderSeite(m, { pille, countdown, fotos = {} }) {
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
   }
   return `<div class="screen thema-${m.thema} jz-${m.jahreszeit}">
 ${m.thema === 'idar' ? BERGE : deko(m.jahreszeit)}
-${kopf(m, pille, countdown)}
+${kopf(m, pille, countdown, fotos)}
 ${m.warnung ? warnZeile(m.warnung) : ''}
 <div class="haupt">
 ${jetztKachel(m)}
@@ -52,7 +52,7 @@ ${tageKachel(m.tage)}
 </div>`;
 }
 
-function kopf(m, pille, countdown) {
+function kopf(m, pille, countdown, fotos) {
   const pilleHtml = m.ort === 'idar'
     ? `<div class="pillen-spalte">
 <button class="pille pille-zurueck" data-aktion="kapellen">${MINI.haus}<span class="pille-name">Kapellen</span><span class="pille-temp">${esc(pille?.temp ?? '–')}</span>${MINI.chevron}</button>
@@ -62,7 +62,7 @@ function kopf(m, pille, countdown) {
 <div><h1>${esc(m.titel)}</h1><div class="datum">${esc(m.datum)}${m.stand ? ` · <span class="stand">${esc(m.stand)}</span>` : ''}</div></div>
 ${pilleHtml}
 <div class="kopf-rechts">
-<div class="papa">${papaGesicht(m.papa.stimmung)}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${esc(m.papa.blase)}</div></div>
+<div class="papa">${papaGesicht(m.papa.stimmung, fotos[m.papa.stimmung])}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${esc(m.papa.blase)}</div></div>
 <div class="uhr" id="uhr">${esc(m.uhr)}</div>
 </div>
 </div>`;

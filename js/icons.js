@@ -80,7 +80,7 @@ export function wetterSymbol(art, size, { anim = false } = {}) {
 
 // Papa-Gesichter aus den Entwürfen.
 // stimmung: strahlend | heiter | grummelig | frierend | erschrocken
-export function papaGesicht(stimmung) {
+export function papaGesicht(stimmung, foto) {
   const kopf = (cy = 37, r = 22) => `<circle cx="34" cy="${cy}" r="${r}" fill="#F1C7A1"/>`;
   const haare = (y = 38) => `<path d="M12.5 ${y}c0-9 3-15 7-18-1 6-1 12 0 18z" fill="#D5DAE1"/><path d="M55.5 ${y}c0-9-3-15-7-18 1 6 1 12 0 18z" fill="#D5DAE1"/>`;
   const brille = (y = 36) => `<g fill="none" stroke="#2B3A4C" stroke-width="2"><circle cx="27" cy="${y}" r="5.5"/><circle cx="41" cy="${y}" r="5.5"/><path d="M32.5 ${y}h3"/></g>`;
@@ -123,6 +123,7 @@ export function papaGesicht(stimmung) {
         + '<path d="M27 50q7-5 14 0" fill="none" stroke="#8A3B2E" stroke-width="2.8" stroke-linecap="round"/>'
         + '<path class="dc-drop" d="M48 14s4 4.5 4 7a4 4 0 0 1-8 0c0-2.5 4-7 4-7z" fill="#3E8EF0"/>';
   }
+  if (foto) return `<div class="papa-foto ${cls}" style="background:${bg}"><img src="${foto}" alt="${label}"></div>`;
   return `<svg class="${cls}" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${label}"><circle cx="34" cy="34" r="33" fill="${bg}"/>${inner}</svg>`;
 }
 
