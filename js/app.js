@@ -5,6 +5,7 @@ import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, hole
 import { baueModell, pillenModell, fmtUhr, SPRUECHE } from './model.js';
 import { renderSeite } from './render.js';
 import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
+import { morph } from './morph.js';
 
 const params = new URLSearchParams(location.search);
 const demoName = params.get('demo');
@@ -38,7 +39,7 @@ function zeichnen() {
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
   const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: zustand.fotos });
   if (html !== letztesHtml) {
-    buehne.innerHTML = html;
+    morph(buehne, html);
     letztesHtml = html;
   }
   const uhr = document.getElementById('uhr');

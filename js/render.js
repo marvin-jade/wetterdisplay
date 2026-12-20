@@ -149,7 +149,7 @@ function tageKachel(tage) {
     + `<circle class="c-lo" cx="${xs[i]}" cy="${y(t.min).toFixed(1)}" r="5"/><text class="t-muted" x="${xs[i]}" y="${(y(t.min) + 27).toFixed(1)}" text-anchor="middle" font-size="21" font-weight="600">${esc(fmtTemp(t.min))}</text>`).join('');
   const PLAKETTE = { sturm: 'Sturm', frost: 'Frost', hitze: 'Hitze', gewitter: 'Gewitter', schnee: 'Schnee', glaette: 'Glätte' };
   return `<div class="karte tage">
-<div class="tage-raster">${tage.map((t) => `<div class="tag"><div class="tag-name">${esc(t.name)}</div>${wetterSymbol(t.art, 54, { anim: t.art === 'wind' })}</div>`).join('')}</div>
+<div class="tage-raster">${tage.map((t) => `<div class="tag"><div class="tag-name">${esc(t.name)}</div>${wetterSymbol(t.art, 54, { anim: ['wind', 'regen', 'schneeregen', 'schnee', 'sturmregen'].includes(t.art) })}</div>`).join('')}</div>
 <svg width="732" height="136" viewBox="0 0 732 136" role="img" aria-label="Temperaturverlauf der nächsten Tage" class="kurven">
 <defs><linearGradient id="tf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-hi" stop-opacity="0.28"/><stop offset="1" class="stop-lo" stop-opacity="0.22"/></linearGradient>
 <linearGradient id="tmg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="732" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.096" stop-color="#fff" stop-opacity="1"/><stop offset="0.904" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
