@@ -43,7 +43,7 @@ Fällt eine Quelle aus, zeigt die Seite die zuletzt gespeicherten Werte mit „S
 - Daten werden regelmäßig neu geholt; nach dem Einschalten (Strom wieder an) sofort.
 - Die Seite lädt sich neu, wenn eine neue Version veröffentlicht wurde (Prüfung alle 30 Min.),
   und sonst spätestens alle 6 Stunden.
-- Antippen der Idar-Oberstein-Pille wechselt die Ansicht, nach 2 Minuten geht es zurück.
+- Antippen der Idar-Oberstein-Pille wechselt die Ansicht, nach 3 Minuten geht es zurück.
 - Einstellungen (Orte, Schwellen, Intervalle) stehen in `js/config.js`.
 
 ## Annahmen (bitte prüfen)

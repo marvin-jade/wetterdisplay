@@ -33,7 +33,7 @@ export const INTERVALL = {
   abfall: 6 * 60 * 60 * 1000, // data/abfall.json (feste Termine)
   versionCheck: 30 * 60 * 1000, // neue Version der Seite? -> neu laden
   neuLaden: 6 * 60 * 60 * 1000, // Seite spätestens alle 6 Std. neu laden
-  idarZurueck: 2 * 60 * 1000, // Idar-Ansicht: nach 2 Min. zurück
+  idarZurueck: 3 * 60 * 1000, // Idar-Ansicht: nach 3 Min. zurück
 };
 
 // Ab wann Daten als „alt“ gelten und mit „Stand: …“ markiert werden
