@@ -133,8 +133,9 @@ Mit Fully PLUS liest die Seite zwei Ordner auf dem Tablet (`js/ordner.js`, `FOTO
 - `Pictures/Wetterdisplay/Opa/`: Fotos für Papas Gesicht oben. Der Dateiname beginnt mit der
   Stimmung, z. B. `strahlend.jpg`, `strahlend-2.jpg`, `grummelig.jpg`. Mehrere Fotos je Stimmung
   wechseln stündlich. Sie gehen den über `?fotos` gespeicherten vor.
-- `Pictures/Wetterdisplay/Nachmittag/`: Von 12 bis 13, 14 bis 15 und 16 bis 17 Uhr läuft hier jede
-  Minute ein Foto statt der 5-Tage-Kurve. Bei einer DWD-Warnung bleibt die Kurve stehen.
+- `Pictures/Wetterdisplay/Nachmittag/`: Fotomodus. Einmal auf die 5-Tage-Kurve tippen, dann laufen
+  an ihrer Stelle die Fotos (jede Minute das nächste, bei jedem Öffnen ein neues). Tippen aufs Foto
+  schaltet zurück.
 
 Nötig in Fully: „Enable JavaScript Interface (PLUS)“ (Ordner auflisten mit `fully.getFileList`) und
 „Localhost File Access (PLUS)“ (Bilder über `https://localhost/…`). Fully warnt, dass dann jede

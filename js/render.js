@@ -35,7 +35,7 @@ ${flocke(470, 112, 2.2, 10)}${flocke(1240, 300, 3, 25)}${flocke(30, 760, 3.4, 5)
   return '';
 }
 
-export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null }) {
+export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false }) {
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
   }
@@ -46,7 +46,7 @@ ${m.warnung ? warnZeile(m.warnung) : ''}
 <div class="haupt">
 ${jetztKachel(m)}
 <div class="rechts">
-${nachmittagsFoto ? fotoKachel(nachmittagsFoto) : tageKachel(m.tage)}
+${nachmittagsFoto ? fotoKachel(nachmittagsFoto) : tageKachel(m.tage, fotosMoeglich)}
 <div class="kacheln">${m.kacheln.map(kachel).join('')}</div>
 </div>
 </div>
@@ -130,10 +130,10 @@ function rueckwaerts(punkte) {
   return kurve(r).replace(/^M[^C]*/, `L${r[0][0].toFixed(1)} ${r[0][1].toFixed(1)}`);
 }
 
-// Nachmittagsfoto aus dem Tablet-Ordner, gleiche Größe wie die 5-Tage-Kurve
-const fotoKachel = (url) => `<div class="karte foto-tage"><img src="${esc(url)}" alt=""></div>`;
+// Foto aus dem Tablet-Ordner, gleiche Größe wie die 5-Tage-Kurve. Tippen schaltet um.
+const fotoKachel = (url) => `<div class="karte foto-tage" data-aktion="tage"><img src="${esc(url)}" alt=""></div>`;
 
-function tageKachel(tage) {
+function tageKachel(tage, antippbar = false) {
   const xs = tage.map((_, i) => 70 + 148 * i);
   const alle = tage.flatMap((t) => [t.max, t.min]);
   const hi = Math.max(...alle), lo = Math.min(...alle);
@@ -151,7 +151,7 @@ function tageKachel(tage) {
   const marken = tage.map((t, i) => `<circle class="c-hi" cx="${xs[i]}" cy="${y(t.max).toFixed(1)}" r="6"/><text class="t-text" x="${xs[i]}" y="${(y(t.max) - 12).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="800">${esc(fmtTemp(t.max))}</text>`
     + `<circle class="c-lo" cx="${xs[i]}" cy="${y(t.min).toFixed(1)}" r="5"/><text class="t-muted" x="${xs[i]}" y="${(y(t.min) + 27).toFixed(1)}" text-anchor="middle" font-size="21" font-weight="600">${esc(fmtTemp(t.min))}</text>`).join('');
   const PLAKETTE = { sturm: 'Sturm', frost: 'Frost', hitze: 'Hitze', gewitter: 'Gewitter', schnee: 'Schnee', glaette: 'Glätte' };
-  return `<div class="karte tage">
+  return `<div class="karte tage"${antippbar ? ' data-aktion="fotos"' : ''}>
 <div class="tage-raster">${tage.map((t) => `<div class="tag"><div class="tag-name">${esc(t.name)}</div>${wetterSymbol(t.art, 54, { anim: ['wind', 'regen', 'schneeregen', 'schnee', 'sturmregen'].includes(t.art) })}</div>`).join('')}</div>
 <svg width="732" height="136" viewBox="0 0 732 136" role="img" aria-label="Temperaturverlauf der nächsten Tage" class="kurven">
 <defs><linearGradient id="tf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-hi" stop-opacity="0.28"/><stop offset="1" class="stop-lo" stop-opacity="0.22"/></linearGradient>

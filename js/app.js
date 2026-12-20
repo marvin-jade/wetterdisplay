@@ -18,6 +18,7 @@ const zustand = {
   demoJetzt: null,
   fotos: {},
   ordner: { gesicht: {}, nachmittag: [] },
+  fotoModus: false, fotoNr: -1, fotoSeit: 0,
 };
 
 const buehne = document.getElementById('buehne');
@@ -36,13 +37,15 @@ function aktuelleFotos(t) {
   return fotos;
 }
 
-// In den Zeitfenstern (12–13, 14–15, 16–17 Uhr) Fotos statt der 5-Tage-Kurve – nicht bei DWD-Warnung
-function nachmittagsFoto(m, t) {
+// Fotomodus: Tippen auf die 5-Tage-Kurve zeigt die Fotos aus dem Ordner
+// „Nachmittag“ (jede Minute das nächste), Tippen aufs Foto schaltet zurück.
+const fotosMoeglich = (m) => zustand.ordner.nachmittag.length > 0 && !m.leer && zustand.ansicht === 'kapellen';
+
+function nachmittagsFoto(m) {
+  if (!zustand.fotoModus || !fotosMoeglich(m)) return null;
   const liste = zustand.ordner.nachmittag;
-  if (!liste.length || m.leer || m.warnung || zustand.ansicht !== 'kapellen') return null;
-  const std = t.getHours();
-  if (!FOTO_ORDNER.zeiten.some(([von, bis]) => std >= von && std < bis)) return null;
-  return liste[Math.floor(t.getTime() / FOTO_ORDNER.wechsel) % liste.length];
+  const weiter = Math.floor((Date.now() - zustand.fotoSeit) / FOTO_ORDNER.wechsel);
+  return liste[(zustand.fotoNr + weiter) % liste.length];
 }
 
 // Lässt sich das erste Bild nicht laden (z. B. „Localhost File Access“ aus),
@@ -77,7 +80,7 @@ function zeichnen() {
   if (spruchTest && SPRUECHE[spruchTest] && m.jetzt) m.jetzt.spruch = { bild: spruchTest, text: SPRUECHE[spruchTest] };
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
-  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m, t) });
+  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m) });
   if (html !== letztesHtml) {
     morph(buehne, html);
     letztesHtml = html;
@@ -101,7 +104,14 @@ function skalieren() {
 buehne.addEventListener('click', (e) => {
   const knopf = e.target.closest('[data-aktion]');
   if (!knopf) return;
-  if (knopf.dataset.aktion === 'idar') {
+  if (knopf.dataset.aktion === 'fotos') {
+    // bei jedem Öffnen mit dem nächsten Foto anfangen
+    zustand.fotoModus = true;
+    zustand.fotoNr += 1;
+    zustand.fotoSeit = Date.now();
+  } else if (knopf.dataset.aktion === 'tage') {
+    zustand.fotoModus = false;
+  } else if (knopf.dataset.aktion === 'idar') {
     zustand.ansicht = 'idar';
     zustand.idarBis = Date.now() + INTERVALL.idarZurueck;
   } else {

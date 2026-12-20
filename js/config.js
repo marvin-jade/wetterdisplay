@@ -26,9 +26,8 @@ export const ORTE = {
 export const FOTO_ORDNER = {
   basis: '/storage/emulated/0/Pictures/Wetterdisplay',
   opa: 'Opa', // Papas Gesicht oben
-  nachmittag: 'Nachmittag', // statt der 5-Tage-Kurve
-  zeiten: [[12, 13], [14, 15], [16, 17]], // Stundenfenster für die Nachmittagsfotos (von, bis)
-  wechsel: 60 * 1000, // nächstes Foto nach 1 Minute
+  nachmittag: 'Nachmittag', // Fotomodus: Tippen auf die 5-Tage-Kurve
+  wechsel: 60 * 1000, // im Fotomodus nächstes Foto nach 1 Minute
   gesichtWechsel: 60 * 60 * 1000, // mehrere Fotos je Stimmung: stündlich wechseln
   neuEinlesen: 30 * 60 * 1000, // Ordner neu einlesen
 };
