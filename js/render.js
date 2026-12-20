@@ -1,6 +1,7 @@
 // Baut das HTML der Seite aus dem Anzeige-Modell (Aufbau wie in den Entwürfen).
 
 import { wetterSymbol, papaGesicht, MINI } from './icons.js';
+import { SPRUCH_BILD } from './spruchbilder.js';
 import { fmtTemp, fmtZahl } from './model.js';
 import { SCHWELLE } from './config.js';
 
@@ -80,13 +81,16 @@ function jetztKachel(m) {
     const icon = typeof MINI[h.icon] === 'function' ? MINI[h.icon]() : MINI[h.icon];
     return `<div class="hinweis ton-${h.ton}">${icon}<span>${esc(h.text)}</span></div>`;
   }).join('');
-  return `<div class="karte jetzt">
+  const spruch = j.spruch
+    ? `<div class="spruch"><svg viewBox="0 0 200 150" aria-hidden="true">${SPRUCH_BILD[j.spruch.bild] || ''}</svg><span>${esc(j.spruch.text)}</span></div>`
+    : '';
+  return `<div class="karte jetzt${j.spruch ? ' mit-spruch' : ''}">
 <div>
-<div class="jetzt-oben">${wetterSymbol(j.art, 150, { anim: true })}<div class="temp-gross">${esc(j.temp)}</div></div>
+<div class="jetzt-oben">${wetterSymbol(j.art, j.spruch ? 112 : 150, { anim: true })}<div class="temp-gross">${esc(j.temp)}</div></div>
 <div class="jetzt-text">${esc(j.text)}</div>
 <div class="jetzt-unter">${esc(j.unter)}</div>
 </div>
-<div class="hinweise">${hinweise}</div>
+<div class="hinweise">${hinweise}${spruch}</div>
 ${sonnenBogen(j.sonne)}
 </div>`;
 }

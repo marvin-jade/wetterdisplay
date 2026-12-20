@@ -161,6 +161,10 @@ button { font: inherit; color: inherit; cursor: none; }
 .jetzt-text { font-size: 34px; font-weight: 700; margin-top: 6px; }
 .jetzt-unter { font-size: 24px; color: var(--muted); margin-top: 6px; }
 .hinweise { display: flex; flex-direction: column; gap: 10px; }
+.mit-spruch .temp-gross { font-size: 118px; }
+.spruch { display: flex; align-items: center; gap: 14px; padding: 6px 14px 6px 6px; border-radius: 16px; border: 1.5px dashed var(--card-border); color: var(--muted); }
+.spruch svg { width: 72px; height: 54px; flex: none; }
+.spruch span { font-size: 19px; font-weight: 600; font-style: italic; line-height: 1.2; }
 .hinweis { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; font-size: 22px; font-weight: 600; }
 .hinweis svg { flex: none; }
 .hinweis svg[fill="none"] { stroke: currentColor; }

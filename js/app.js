@@ -2,7 +2,7 @@
 
 import { INTERVALL } from './config.js';
 import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, ausCache } from './data.js';
-import { baueModell, pillenModell, fmtUhr } from './model.js';
+import { baueModell, pillenModell, fmtUhr, SPRUECHE } from './model.js';
 import { renderSeite } from './render.js';
 import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
 
@@ -29,6 +29,9 @@ function zeichnen() {
   const t = jetzt();
   if (zustand.ansicht === 'idar' && !zustand.demoJetzt && Date.now() > zustand.idarBis) zustand.ansicht = 'kapellen';
   const m = baueModell({ ...zustand, ansicht: zustand.ansicht, jetzt: t });
+  // Nur im Demo-Modus: ?spruch=<name> zeigt einen bestimmten Spruch
+  const spruchTest = demoName && params.get('spruch');
+  if (spruchTest && SPRUECHE[spruchTest] && m.jetzt) m.jetzt.spruch = { bild: spruchTest, text: SPRUECHE[spruchTest] };
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
   const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: zustand.fotos });

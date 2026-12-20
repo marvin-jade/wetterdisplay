@@ -301,6 +301,8 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
   }
   if (hinweise.length < 2) add({ icon: 'sonneKlein', ton: 'uv', text: 'Heute bleibt es trocken' });
 
+  const spruch = spruchModell(w, d, h, laufend.some(istSturmWarnung));
+
   // Sonnenbogen
   const hellMin = Math.round((sonnenuntergang - sonnenaufgang) / 60000);
   const restMin = (sonnenuntergang - jetzt) / 60000;
@@ -394,7 +396,7 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     jetzt: {
       art, temp: fmtTemp(cur.temperature_2m), text,
       unter: `Gefühlt ${fmtTemp(cur.apparent_temperature)} · heute ${fmtTemp(w.daily.temperature_2m_max[d])} / ${fmtTemp(w.daily.temperature_2m_min[d])}`,
-      hinweise, sonne,
+      hinweise, sonne, spruch,
     },
     tage,
     kacheln,
@@ -514,4 +516,42 @@ function aussaatModell(w, d, h, jetzt) {
     unter: `Nacht: tiefstens ${frost.wert}`,
     fuss: { ok: warm, text: warm ? 'Gut zum Säen' : 'Zu kalt zum Säen' },
   };
+}
+
+// ---------- Rheinischer Spruch zur Wetterlage ----------
+// Belegte Sprüche (Quellen im README). Die erste zutreffende Lage gewinnt;
+// an normalen Tagen gibt es keinen Spruch.
+
+export const SPRUECHE = {
+  sturm: '„Wat fott es, es fott.“',
+  plaestert: '„Et plästert!“',
+  hitze: '„Maach et joot, ävver nit esu off.“',
+  dauerregen: '„Wat wellste maache?“',
+  niesel: '„Wenn et nit rähnt, dann dröppelt et.“',
+  uselich: '„Uselich!“',
+  wechsel: '„Et bliev nix, wie et wor.“',
+  besser: '„Et hätt noch immer joot jejange.“',
+};
+
+export function spruchModell(w, d, h, sturmWarnung) {
+  const cur = w.current;
+  const regenStunde = w.hourly.precipitation[h] ?? 0;
+  const regenHeute = w.daily.precipitation_sum[d] ?? 0;
+  const regenMorgen = w.daily.precipitation_sum[d + 1];
+  const maxHeute = w.daily.temperature_2m_max[d];
+  const maxMorgen = w.daily.temperature_2m_max[d + 1];
+  const nass = REGEN.has(cur.weather_code) || (cur.precipitation ?? 0) > 0;
+  const schnee = SCHNEE.has(cur.weather_code);
+  const regel = [
+    ['sturm', sturmWarnung || (cur.wind_gusts_10m ?? 0) >= SCHWELLE.sturmBoeen],
+    ['plaestert', !schnee && regenStunde >= SCHWELLE.starkregen],
+    ['hitze', maxHeute >= SCHWELLE.hitze],
+    ['dauerregen', nass && !schnee && regenHeute >= SCHWELLE.dauerregen],
+    ['niesel', nass && !schnee && regenStunde < 1],
+    ['uselich', !nass && [3, 45, 48].includes(cur.weather_code) && cur.temperature_2m < SCHWELLE.uselich],
+    ['wechsel', maxMorgen != null && Math.abs(maxMorgen - maxHeute) >= SCHWELLE.umschwung],
+    ['besser', regenHeute >= 1 && regenMorgen != null && regenMorgen < SCHWELLE.trockenMm],
+  ];
+  const treffer = regel.find(([, ja]) => ja);
+  return treffer ? { bild: treffer[0], text: SPRUECHE[treffer[0]] } : null;
 }

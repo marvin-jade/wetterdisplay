@@ -65,6 +65,32 @@ Fällt eine Quelle aus, zeigt die Seite die zuletzt gespeicherten Werte mit „S
 - **Papa-Gesicht:** Foto, wenn auf dem Tablet eins hinterlegt ist (siehe unten), sonst die gezeichnete Figur aus dem Entwurf. Fünfte Stimmung „heiter“
   (Brille, Lächeln) für trockenes, bewölktes Wetter und abends.
 
+## Rheinische Wettersprüche
+
+Bei bestimmten Wetterlagen steht in der linken Karte unter den Hinweisen dezent ein
+rheinischer Spruch mit kleiner Illustration. Die erste zutreffende Lage gewinnt; an
+normalen Tagen gibt es keinen Spruch, und Symbol und Temperatur bleiben groß.
+
+| Lage (Reihenfolge = Vorrang) | Spruch |
+|---|---|
+| Sturm: DWD-Sturmwarnung aktiv oder Böen ab 75 km/h | „Wat fott es, es fott.“ |
+| Starkregen: ab 4 mm in der aktuellen Stunde | „Et plästert!“ |
+| Hitze: Höchstwert heute ab 30 °C | „Maach et joot, ävver nit esu off.“ |
+| Dauerregen: Regen jetzt und ab 10 mm am Tag | „Wat wellste maache?“ |
+| Nieselregen: Regen jetzt, unter 1 mm in der Stunde | „Wenn et nit rähnt, dann dröppelt et.“ |
+| Grau und kalt: bedeckt oder Nebel, kein Regen, unter 6 °C | „Uselich!“ |
+| Umschwung: Höchstwert morgen mindestens 8 Grad anders | „Et bliev nix, wie et wor.“ |
+| Heute ab 1 mm Regen, morgen trocken | „Et hätt noch immer joot jejange.“ |
+
+Die Sprüche sind rheinisch/kölsch belegt, nicht speziell für Grevenbroich:
+[WZ: Wie der Regen auf die Sprache abfärbt](https://www.wz.de/nrw/burscheid-und-region/wie-der-regen-auf-die-sprache-abfaerbt_aid-25450033),
+[Mit Vergnügen Köln: Kölsche Redensarten](https://koeln.mitvergnuegen.com/2025/koelsche-redensarten),
+[Kölsches Grundgesetz (leinetal24)](https://www.leinetal24.de/welt/regeln-brauhaus-speisekarte-stadt-koeln-eigenes-grundgesetz-artikel-zr-93278334.html).
+Schwellen in `js/config.js`, Regeln in `js/model.js` (`spruchModell`), Bilder in `js/spruchbilder.js`.
+
+Vorschau eines bestimmten Spruchs (nur Demo): `?demo=winter&spruch=niesel`
+(`sturm`, `plaestert`, `hitze`, `dauerregen`, `niesel`, `uselich`, `wechsel`, `besser`).
+
 ## Papa-Fotos
 
 Auf dem Tablet `https://marvin-jade.github.io/wetterdisplay/?fotos` öffnen und je Stimmung

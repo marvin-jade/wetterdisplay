@@ -43,6 +43,10 @@ export const SCHWELLE = {
   sturmTag: 65, // km/h Tageshöchstböe: Plakette „Sturm“ (DWD: Sturmböen ab Bft 8)
   boeenGelb: 60, // km/h: Böen-Zahl wird orange
   hitze: 30, // °C Tageshöchstwert: Plakette „Hitze“
+  starkregen: 4, // mm in der aktuellen Stunde: Spruch „Et plästert!“
+  dauerregen: 10, // mm am Tag bei Regen jetzt: Spruch „Wat wellste maache?“
+  uselich: 6, // °C, bedeckt/Nebel ohne Regen: Spruch „Uselich!“
+  umschwung: 8, // Grad Unterschied Höchstwert heute/morgen: Spruch „Et bliev nix, wie et wor.“
   trockenMm: 0.5, // mm/Tag: darunter „trocken“
   giessenBilanz: -10,
   aussaatBoden: 10, // °C Bodentemperatur (6 cm): ab hier „warm genug zum Säen“ // mm Wasserbilanz 7 Tage: darunter „Abends gießen“
