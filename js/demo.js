@@ -100,6 +100,35 @@ const um = (basis, tagPlus, stunde) => { const d = new Date(basis); d.setDate(d.
 
 const WINTER_VERGANGEN = Array.from({ length: 7 }, () => tag(6, 1, 61, 3, { et0: 0.3 }));
 
+// Regenradar: Regengebiet zieht von Westen heran. ankunft = Minuten bis Kapellen (null = kein Regen)
+function radarDemo(jetzt, ankunft) {
+  const bilder = [];
+  for (let m = -10; m <= 120; m += 5) {
+    const t = new Date(jetzt.getTime() + m * 60e3);
+    const g = Array.from({ length: 31 }, () => new Array(31).fill(0));
+    if (ankunft != null) {
+      const mitteX = 15 - (ankunft - m) / 5; // 1 km je 5 Minuten
+      for (let y = 0; y < 31; y++) for (let x = 0; x < 31; x++) {
+        const dx = (x - mitteX) / 5, dy = (y - 13) / 8;
+        const v = Math.max(0, 1 - dx * dx - dy * dy);
+        g[y][x] = Math.round(v * v * 45);
+      }
+    }
+    bilder.push({ t: t.toISOString(), g });
+  }
+  return { pos: { x: 15, y: 15 }, bilder };
+}
+
+function rheinDemo(jetzt, wert, vor6h) {
+  const werte = [];
+  for (let m = -24 * 60; m <= 0; m += 15) {
+    const t = new Date(jetzt.getTime() + m * 60e3);
+    const f = Math.min(1, (m + 6 * 60) / (6 * 60));
+    werte.push([t.toISOString(), Math.round(m < -6 * 60 ? vor6h : vor6h + (wert - vor6h) * f)]);
+  }
+  return { kenn: { MW: 257, M_I: 710, M_II: 880, HSW: 880 }, werte };
+}
+
 export function demoDaten(name) {
   const szenarien = {
     winter: () => {
@@ -193,5 +222,12 @@ export function demoDaten(name) {
     return d;
   };
   const f = szenarien[name] || szenarien.winter;
-  return f();
+  const d = f();
+  const extra = {
+    winter: [0, 208, 214], sommer: [null, 165, 170], sturm: [0, 260, 230], fruehling: [null, 240, 238],
+    herbst: [40, 190, 191], idar: [0, 208, 214], nacht: [0, 208, 214], flut: [0, 725, 640],
+  }[name] || [0, 208, 214];
+  d.radar = d.radar || radarDemo(d.jetzt, extra[0]);
+  d.rhein = d.rhein || rheinDemo(d.jetzt, extra[1], extra[2]);
+  return d;
 }

@@ -129,6 +129,8 @@ export function papaGesicht(stimmung, foto) {
 
 // Kleine Symbole für Kopfzeilen der Kacheln und Hinweise
 export const MINI = {
+  radar: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="s-lo"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg>',
+  mond: '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path class="c-sun" d="M15 3a9 9 0 1 0 6 15.5A8 8 0 0 1 15 3z"/></svg>',
   blatt: '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path class="c-green" d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path class="s-bg" d="M5 19l7-7" stroke-width="1.6" stroke-linecap="round"/></svg>',
   wellen: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" class="s-lo"><path d="M2 9c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path d="M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/></svg>',
   wind: '<svg width="34" height="34" viewBox="0 0 64 64" fill="none" stroke-width="5" stroke-linecap="round" aria-hidden="true" class="s-text"><path class="dc-wind" d="M6 24h32a7 7 0 1 0-7-7"/><path class="dc-wind" style="animation-delay:.6s" d="M6 36h42a7 7 0 1 1-7 7"/></svg>',

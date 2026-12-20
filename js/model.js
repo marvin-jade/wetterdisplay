@@ -1,7 +1,7 @@
 // Aus den Rohdaten wird ein „Anzeige-Modell“: welche Texte, Zahlen,
 // Symbole, welches Design. Keine DOM-Zugriffe hier.
 
-import { SCHWELLE, JAHRESZEIT } from './config.js';
+import { SCHWELLE, JAHRESZEIT, INTERVALL, RHEIN } from './config.js';
 import { tagIndex } from './data.js';
 
 const WOCHENTAG_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -229,7 +229,7 @@ function pegelModell(s, jetzt) {
 
 // ---------- Hauptfunktion ----------
 
-export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warnungenIdar, pegel, pollen, normal }) {
+export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warnungenIdar, pegel, pollen, normal, radar, rhein, takt: taktVorgabe }) {
   const ort = ansicht === 'idar' ? 'idar' : 'kapellen';
   const wRes = ort === 'idar' ? wetterIdar : wetter;
   const w = wRes?.data;
@@ -368,8 +368,20 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
       sommer: () => ({ typ: 'giessen', ...giessModell(w, d, h) }),
     }[jahreszeit]();
     kacheln.push(garten);
-    kacheln.push({ typ: 'pegel', fluss: 'Erft', pegel: pegelM });
-    kacheln.push(jahreszeit === 'sommer' || jahreszeit === 'fruehling' ? { typ: 'solar', wind, solar } : { typ: 'windsolar', wind, solar });
+    // Wechselnde Kacheln: alle 10 Minuten die nächste
+    const takt = taktVorgabe ?? Math.floor(jetzt.getTime() / INTERVALL.kachelWechsel);
+    const rheinM = rheinModell(rhein, jetzt);
+    const fluesse = [{ typ: 'pegel', fluss: 'Erft', pegel: pegelM }];
+    if (rheinM) fluesse.push({ typ: 'pegel', fluss: 'Rhein', pegel: rheinM });
+    kacheln.push(fluesse[takt % fluesse.length]);
+    const radarM = radarModell(radar, jetzt);
+    const dritte = [
+      jahreszeit === 'sommer' || jahreszeit === 'fruehling' ? { typ: 'solar', wind, solar } : { typ: 'windsolar', wind, solar },
+      ...(radarM ? [{ typ: 'radar', ...radarM }] : []),
+      { typ: 'mond', ...mondModell(jetzt) },
+    ];
+    // Kommt in der nächsten Stunde Regen, bleibt das Radar stehen
+    kacheln.push(radarM?.bald ? { typ: 'radar', ...radarM } : dritte[takt % dritte.length]);
   }
 
   // Papa
@@ -554,4 +566,93 @@ export function spruchModell(w, d, h, sturmWarnung) {
   ];
   const treffer = regel.find(([, ja]) => ja);
   return treffer ? { bild: treffer[0], text: SPRUECHE[treffer[0]] } : null;
+}
+
+// ---------- Rheinpegel ----------
+
+export function rheinModell(res, jetzt) {
+  const r = res?.data;
+  if (!r?.werte?.length) return null;
+  const [zeit, wert] = r.werte[r.werte.length - 1];
+  const marken = [r.kenn.M_I, r.kenn.M_II].filter((x) => x != null);
+  const stufe = marken.filter((m) => wert >= m).length;
+  const ziel = new Date(zeit).getTime() - 6 * 3600e3;
+  let alt = r.werte[0];
+  for (const p of r.werte) if (new Date(p[0]).getTime() <= ziel) alt = p;
+  const d = wert - alt[1];
+  const trend = d >= 20 ? { pfeil: '↗', text: 'steigt' } : d >= 5 ? { pfeil: '↗', text: 'steigt leicht' }
+    : d <= -20 ? { pfeil: '↘', text: 'fällt' } : d <= -5 ? { pfeil: '↘', text: 'fällt leicht' } : { pfeil: '→', text: 'gleich' };
+  const datenZeit = new Date(zeit);
+  const veraltet = jetzt - datenZeit > 3 * 3600e3;
+  return {
+    name: RHEIN.name, wert: Math.round(wert), stufe: Math.min(stufe, 2), trend,
+    stufenText: ['Normal', 'Hochwassermarke I', 'Hochwassermarke II'][Math.min(stufe, 2)],
+    grenze: marken[0], grenzeName: 'Marke I',
+    alt: veraltet, standText: veraltet ? `Stand ${fmtUhr(datenZeit)}` : `Pegel ${RHEIN.name}`,
+    ersatz: false,
+  };
+}
+
+// ---------- Regenradar ----------
+// Schwelle: ab 0,02 mm je 5 Minuten zählt es als Regen (Messrauschen raus).
+
+const RADAR_REGEN = 2;
+const RADAR_NAH = 2; // Rasterzellen (km) um Kapellen
+
+export function radarModell(res, jetzt) {
+  const r = res?.data;
+  if (!r?.bilder?.length) return null;
+  const t0 = jetzt.getTime();
+  const bilder = r.bilder.map((b) => ({ ...b, ms: new Date(b.t).getTime() }));
+  const ab = bilder.filter((b) => b.ms >= t0 - 5 * 60e3);
+  if (!ab.length) return null;
+  const cx = Math.round(r.pos.x), cy = Math.round(r.pos.y);
+  const nah = (g) => {
+    let m = 0;
+    for (let y = cy - RADAR_NAH; y <= cy + RADAR_NAH; y++) for (let x = cx - RADAR_NAH; x <= cx + RADAR_NAH; x++) m = Math.max(m, g[y]?.[x] ?? 0);
+    return m;
+  };
+  const ende = ab[ab.length - 1];
+  const regnet = nah(ab[0].g) >= RADAR_REGEN;
+  let text, unter, bald = false;
+  if (regnet) {
+    const trocken = ab.find((b) => nah(b.g) < RADAR_REGEN);
+    text = 'Es regnet';
+    unter = trocken ? `Pause ab ca. ${fmtUhr(new Date(trocken.ms))}` : `bis mind. ${fmtUhr(new Date(ende.ms))}`;
+  } else {
+    const kommt = ab.find((b) => nah(b.g) >= RADAR_REGEN);
+    if (kommt) {
+      const min = Math.max(5, Math.round((kommt.ms - t0) / 60e3 / 5) * 5);
+      text = 'Regen kommt';
+      unter = `in ca. ${min} Min. (${fmtUhr(new Date(kommt.ms))})`;
+      bald = min <= 60;
+    } else {
+      text = 'Kein Regen';
+      unter = `in Sicht bis ${fmtUhr(new Date(ende.ms))}`;
+    }
+  }
+  return { text, unter, bald, regnet, karte: ab[0].g, pos: r.pos, alt: res.alt };
+}
+
+// ---------- Mond (berechnet) ----------
+// Mittlerer synodischer Monat; Referenz-Neumond 6.1.2000 18:14 UTC.
+// Genauigkeit: etwa ein halber Tag.
+
+const SYNODISCH = 29.530588853;
+const NEUMOND_REF = Date.UTC(2000, 0, 6, 18, 14);
+const MOND_NAMEN = ['Neumond', 'Zunehmende Sichel', 'Erstes Viertel', 'Zunehmender Mond', 'Vollmond', 'Abnehmender Mond', 'Letztes Viertel', 'Abnehmende Sichel'];
+
+export function mondModell(jetzt) {
+  const tage = (jetzt.getTime() - NEUMOND_REF) / 864e5;
+  const alter = ((tage % SYNODISCH) + SYNODISCH) % SYNODISCH;
+  const anteil = alter / SYNODISCH;
+  const beleuchtet = (1 - Math.cos(2 * Math.PI * anteil)) / 2;
+  const name = MOND_NAMEN[Math.floor(anteil * 8 + 0.5) % 8];
+  const bisVoll = ((0.5 - anteil + 1) % 1) * SYNODISCH;
+  const bisNeu = (1 - anteil) * SYNODISCH;
+  const datum = (d) => { const x = new Date(jetzt.getTime() + d * 864e5); return `${WOCHENTAG_KURZ[x.getDay()]}, ${x.getDate()}.${x.getMonth() + 1}.`; };
+  const naechstes = bisVoll < bisNeu
+    ? (bisVoll < 0.5 ? 'Heute Vollmond' : `Vollmond ${datum(bisVoll)}`)
+    : (bisNeu < 0.5 ? 'Heute Neumond' : `Neumond ${datum(bisNeu)}`);
+  return { anteil, beleuchtet, name, prozent: Math.round(beleuchtet * 100), naechstes };
 }

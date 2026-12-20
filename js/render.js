@@ -178,6 +178,8 @@ function kachel(k) {
     case 'strasse': return strassenKachel(k);
     case 'sturm': return sturmKachel(k);
     case 'flut': return flutKachel(k);
+    case 'radar': return radarKachel(k);
+    case 'mond': return mondKachel(k);
     default: return '';
   }
 }
@@ -240,7 +242,7 @@ function pegelKachel(k) {
 ${kopfzeile(MINI.wellen, k.fluss)}
 <div class="pegel-inhalt">${roehre(p)}
 <div>
-<div class="pegel-wert">${esc(p.wert)}<span class="einheit"> cm</span></div>
+<div class="pegel-wert${p.wert >= 1000 ? ' sehr-lang' : p.wert >= 200 ? ' lang' : ''}">${esc(p.wert)}<span class="einheit"> cm</span></div>
 <div class="pegel-trend">${esc(p.trend.pfeil)} ${esc(p.trend.text)}</div>
 ${stufenPille(p)}
 <div class="k-klein">${p.standText ? esc(p.standText) : p.ersatz ? `Pegel ${esc(p.name)}` : `Linie: ${esc(p.grenzeName)}`}</div>
@@ -329,5 +331,63 @@ ${grenzen.map((g) => `<line x1="0" x2="${W}" y1="${xy(0, g)[1].toFixed(1)}" y2="
 <div class="flut-verlauf">${linie}<div class="k-klein">7 Tage · Linie: ${esc(p.grenzeName)} 1</div></div>
 </div>
 <div class="k-fuss-zeile alarm-rat">${MINI.haken}<span>Keller und Garten im Blick behalten</span></div>
+</div>`;
+}
+
+// ---------- Regenradar ----------
+
+function radarKarte(k, groesse = 112) {
+  const g = k.karte || [];
+  const n = g.length || 31;
+  let zellen = '';
+  for (let y = 0; y < g.length; y++) {
+    for (let x = 0; x < g[y].length; x++) {
+      const v = g[y][x];
+      if (v < 2) continue;
+      const stufe = v >= 40 ? 4 : v >= 15 ? 3 : v >= 6 ? 2 : 1;
+      zellen += `<rect x="${x}" y="${y}" width="1.05" height="1.05" class="radar-${stufe}"/>`;
+    }
+  }
+  const cx = k.pos.x, cy = k.pos.y, r5 = 5, r10 = 10;
+  return `<svg width="${groesse}" height="${groesse}" viewBox="0 0 ${n} ${n}" aria-hidden="true" class="radar-karte">
+<defs><clipPath id="radarkreis"><circle cx="${cx}" cy="${cy}" r="${n / 2 - 0.6}"/></clipPath></defs>
+<circle cx="${cx}" cy="${cy}" r="${n / 2 - 0.6}" class="c-roehre"/>
+<g clip-path="url(#radarkreis)">${zellen}</g>
+<circle cx="${cx}" cy="${cy}" r="${r5}" fill="none" class="s-linie2" stroke-width="0.25" stroke-dasharray="0.8 0.8"/>
+<circle cx="${cx}" cy="${cy}" r="${r10}" fill="none" class="s-linie2" stroke-width="0.25" stroke-dasharray="0.8 0.8"/>
+<circle cx="${cx}" cy="${cy}" r="1.1" class="radar-ort"/></svg>`;
+}
+
+function radarKachel(k) {
+  return `<div class="karte kachel">
+${kopfzeile(MINI.radar, 'Regenradar')}
+<div class="k-titel radar-text${k.bald || k.regnet ? ' ton-lo' : ''}">${esc(k.text)}</div>
+<div class="k-unter">${esc(k.unter)}</div>
+<div class="radar-inhalt">${radarKarte(k, 100)}
+<div class="k-klein">${k.alt ? 'Radar gerade nicht erreichbar' : 'Kreise:<br>5 und 10 km'}</div>
+</div>
+</div>`;
+}
+
+// ---------- Mond ----------
+
+function mondBild(anteil, r = 38) {
+  const c = r + 4, oben = c - r, unten = c + r;
+  const rx = Math.abs(Math.cos(2 * Math.PI * anteil)) * r;
+  const zunehmend = anteil < 0.5;
+  const sichel = anteil < 0.25 || anteil > 0.75;
+  let d;
+  if (zunehmend) d = `M${c} ${oben} A${r} ${r} 0 0 1 ${c} ${unten} A${rx.toFixed(2)} ${r} 0 0 ${sichel ? 0 : 1} ${c} ${oben}Z`;
+  else d = `M${c} ${oben} A${r} ${r} 0 0 0 ${c} ${unten} A${rx.toFixed(2)} ${r} 0 0 ${sichel ? 1 : 0} ${c} ${oben}Z`;
+  return `<svg width="${2 * c}" height="${2 * c}" viewBox="0 0 ${2 * c} ${2 * c}" aria-hidden="true" class="mond-bild">
+<circle cx="${c}" cy="${c}" r="${r}" class="mond-dunkel"/><path d="${d}" class="mond-hell"/></svg>`;
+}
+
+function mondKachel(k) {
+  return `<div class="karte kachel">
+${kopfzeile(MINI.mond, 'Mond')}
+<div class="k-wert-zeile">${mondBild(k.anteil)}<div class="k-wert k-wert-48">${esc(k.prozent)}<span class="einheit"> %</span></div></div>
+<div class="k-titel">${esc(k.name)}</div>
+<div class="k-unter k-unten">${esc(k.naechstes)}</div>
 </div>`;
 }

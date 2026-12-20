@@ -244,6 +244,7 @@ button { font: inherit; color: inherit; cursor: none; }
 .pegel-inhalt svg { flex: none; }
 .pegel-inhalt { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 0; }
 .pegel-wert { white-space: nowrap; font-size: 54px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.pegel-wert.lang { font-size: 46px; } .pegel-wert.sehr-lang { font-size: 38px; }
 .pegel-trend { font-size: 22px; font-weight: 700; color: var(--lo); margin-top: 8px; }
 .stufe { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 4px 12px; border-radius: 999px; font-size: 19px; font-weight: 700; white-space: nowrap; }
 .stufe .punkt { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
@@ -320,3 +321,14 @@ button { font: inherit; color: inherit; cursor: none; }
 .thema-hell .dc-spin { animation-duration: 18s; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* ---------- Regenradar & Mond ---------- */
+.radar-inhalt { display: flex; align-items: center; gap: 14px; margin-top: auto; }
+.radar-inhalt .k-klein { margin-top: 0; line-height: 1.3; font-size: 15px; min-width: 0; }
+.radar-karte { flex: none; }
+.radar-text { font-size: 26px; line-height: 1.15; white-space: nowrap; }
+.radar-1 { fill: #9cc8f2; } .radar-2 { fill: #4a90d9; } .radar-3 { fill: #2457a6; } .radar-4 { fill: #7b3fb8; }
+.radar-ort { fill: #e2574c; stroke: #fff; stroke-width: 0.4; }
+.mond-dunkel { fill: var(--roehre); stroke: var(--card-border); stroke-width: 1.5; }
+.mond-hell { fill: #f3e7b8; }
+.mond-bild { flex: none; }

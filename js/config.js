@@ -1,6 +1,12 @@
 // Feste Einstellungen der Wetterseite.
 // Alles, was sich ändern kann (Orte, Schwellen, Intervalle), steht hier.
 
+// Rheinpegel (PEGELONLINE der WSV)
+export const RHEIN = { station: 'DÜSSELDORF', name: 'Düsseldorf' };
+
+// Regenradar: Umkreis in Metern um Kapellen
+export const RADAR_UMKREIS = 15000;
+
 export const ORTE = {
   kapellen: {
     name: 'Kapellen',
@@ -21,6 +27,9 @@ export const INTERVALL = {
   warnungen: 5 * 60 * 1000, // DWD über Bright Sky
   pegel: 15 * 60 * 1000, // data/pegel.json (von der GitHub Action)
   pollen: 60 * 60 * 1000,
+  radar: 5 * 60 * 1000, // DWD-Radar über Bright Sky
+  rhein: 15 * 60 * 1000, // PEGELONLINE Düsseldorf
+  kachelWechsel: 10 * 60 * 1000, // wechselnde Kacheln
   versionCheck: 30 * 60 * 1000, // neue Version der Seite? -> neu laden
   neuLaden: 6 * 60 * 60 * 1000, // Seite spätestens alle 6 Std. neu laden
   idarZurueck: 2 * 60 * 1000, // Idar-Ansicht: nach 2 Min. zurück

@@ -1,7 +1,7 @@
 // Datenabruf mit Zwischenspeicher: Fällt eine Quelle aus, liefern wir die
 // letzten guten Werte weiter (mit Zeitstempel für „Stand: …“).
 
-import { ORTE } from './config.js';
+import { ORTE, RHEIN, RADAR_UMKREIS } from './config.js';
 
 const PREFIX = 'wd1:';
 
@@ -150,3 +150,31 @@ export async function holeVersion() {
     return j.version || null;
   } catch { return null; }
 }
+
+// ---------- Regenradar (DWD über Bright Sky) ----------
+// precipitation_5 = Niederschlag in 0,01 mm je 5 Minuten, 1-km-Raster.
+// Enthält die letzten Messungen und die Vorhersage für die nächsten Stunden.
+
+export const holeRadar = () => mitCache('radar', async () => {
+  const o = ORTE.kapellen;
+  const j = await holeJson(`https://api.brightsky.dev/radar?lat=${o.lat}&lon=${o.lon}&distance=${RADAR_UMKREIS}&format=plain`);
+  return {
+    pos: j.latlon_position,
+    bilder: j.radar.map((r) => ({ t: r.timestamp, g: r.precipitation_5 })),
+  };
+});
+
+// ---------- Rheinpegel (PEGELONLINE) ----------
+
+const PEGELONLINE = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/';
+
+export const holeRhein = () => mitCache('rhein', async () => {
+  const st = encodeURIComponent(RHEIN.station);
+  const [info, werte] = await Promise.all([
+    holeJson(`${PEGELONLINE}${st}.json?includeTimeseries=true&includeCharacteristicValues=true`),
+    holeJson(`${PEGELONLINE}${st}/W/measurements.json?start=P1D`),
+  ]);
+  const w = info.timeseries.find((t) => t.shortname === 'W');
+  const kenn = Object.fromEntries((w?.characteristicValues || []).map((c) => [c.shortname, c.value]));
+  return { kenn, werte: werte.map((m) => [m.timestamp, m.value]) };
+});

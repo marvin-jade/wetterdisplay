@@ -65,6 +65,17 @@ Fällt eine Quelle aus, zeigt die Seite die zuletzt gespeicherten Werte mit „S
 - **Papa-Gesicht:** Foto, wenn auf dem Tablet eins hinterlegt ist (siehe unten), sonst die gezeichnete Figur aus dem Entwurf. Fünfte Stimmung „heiter“
   (Brille, Lächeln) für trockenes, bewölktes Wetter und abends.
 
+## Wechselnde Kacheln (alle 10 Minuten)
+
+Im Normalfall wechseln unten zwei Plätze alle 10 Minuten:
+- Mitte: **Erft** ↔ **Rhein (Pegel Düsseldorf)**. Quelle: [PEGELONLINE](https://www.pegelonline.wsv.de) der WSV, Trend über 6 Std., Linie = Hochwassermarke I.
+- Rechts: **Solar** (bzw. Wind & Solar) → **Regenradar** → **Mond**.
+  - Regenradar: DWD-Radar und -Vorhersage über [Bright Sky](https://brightsky.dev), 1-km-Raster im Umkreis von 15 km. „Es regnet“, „Regen kommt in ca. … Min.“ oder „Kein Regen“. Zieht in der nächsten Stunde Regen heran, bleibt das Radar stehen.
+  - Mond: berechnet (mittlerer Mondzyklus), auf etwa einen halben Tag genau.
+
+Bei Sturm- oder Hochwasser-Alarm und in der Idar-Ansicht wechselt nichts.
+Demo der Kacheln: `?demo=winter&wechsel=1` (0 bis 5).
+
 ## Rheinische Wettersprüche
 
 Bei bestimmten Wetterlagen steht in der linken Karte unter den Hinweisen dezent ein

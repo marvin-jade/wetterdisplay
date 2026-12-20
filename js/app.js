@@ -1,7 +1,7 @@
 // Steuerung: Daten regelmäßig holen, Ansicht wechseln, neu zeichnen.
 
 import { INTERVALL } from './config.js';
-import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, ausCache } from './data.js';
+import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, holeRadar, holeRhein, ausCache } from './data.js';
 import { baueModell, pillenModell, fmtUhr, SPRUECHE } from './model.js';
 import { renderSeite } from './render.js';
 import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
@@ -12,7 +12,7 @@ const demoName = params.get('demo');
 const zustand = {
   ansicht: 'kapellen',
   idarBis: 0,
-  wetter: null, wetterIdar: null, warnungen: null, warnungenIdar: null, pegel: null, pollen: null, normal: null,
+  wetter: null, wetterIdar: null, warnungen: null, warnungenIdar: null, pegel: null, pollen: null, normal: null, radar: null, rhein: null,
   demoJetzt: null,
   fotos: {},
 };
@@ -28,7 +28,9 @@ const start = Date.now();
 function zeichnen() {
   const t = jetzt();
   if (zustand.ansicht === 'idar' && !zustand.demoJetzt && Date.now() > zustand.idarBis) zustand.ansicht = 'kapellen';
-  const m = baueModell({ ...zustand, ansicht: zustand.ansicht, jetzt: t });
+  // Nur im Demo-Modus: ?wechsel=<n> wählt die wechselnden Kacheln fest
+  const wechsel = demoName && params.get('wechsel') != null ? Number(params.get('wechsel')) : undefined;
+  const m = baueModell({ ...zustand, ansicht: zustand.ansicht, jetzt: t, takt: wechsel });
   // Nur im Demo-Modus: ?spruch=<name> zeigt einen bestimmten Spruch
   const spruchTest = demoName && params.get('spruch');
   if (spruchTest && SPRUECHE[spruchTest] && m.jetzt) m.jetzt.spruch = { bild: spruchTest, text: SPRUECHE[spruchTest] };
@@ -77,6 +79,8 @@ const QUELLEN = {
   warnungenIdar: [INTERVALL.warnungen, async () => { zustand.warnungenIdar = await holeWarnungen('idar'); }],
   pegel: [INTERVALL.pegel, async () => { zustand.pegel = await holePegel(); }],
   pollen: [INTERVALL.pollen, async () => { zustand.pollen = await holePollen(); }],
+  radar: [INTERVALL.radar, async () => { zustand.radar = await holeRadar(); }],
+  rhein: [INTERVALL.rhein, async () => { zustand.rhein = await holeRhein(); }],
   normal: [24 * 3600e3, async () => { zustand.normal = await holeNormalwerte(); }],
 };
 
@@ -112,6 +116,7 @@ function startDemo() {
       wetter: huelle(d.wetter), wetterIdar: huelle(d.wetterIdar),
       warnungen: huelle(d.warnungen), warnungenIdar: huelle(d.warnungenIdar),
       pegel: huelle(d.pegel), pollen: d.pollen ? huelle(d.pollen) : null, normal: d.normal,
+      radar: d.radar ? huelle(d.radar) : null, rhein: d.rhein ? huelle(d.rhein) : null,
     });
     zeichnen();
     document.documentElement.dataset.bereit = '1';
@@ -125,6 +130,8 @@ function startEcht() {
   zustand.warnungen = ausCache('warn:kapellen');
   zustand.warnungenIdar = ausCache('warn:idar');
   zustand.pegel = ausCache('pegel');
+  zustand.radar = ausCache('radar');
+  zustand.rhein = ausCache('rhein');
   zustand.pollen = ausCache('pollen');
   zeichnen();
   aktualisieren(true).then(() => { document.documentElement.dataset.bereit = '1'; });
