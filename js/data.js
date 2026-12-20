@@ -45,8 +45,8 @@ export function ausCache(key) {
 
 // ---------- Open-Meteo ----------
 
-const CURRENT = 'temperature_2m,apparent_temperature,weather_code,is_day,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure';
-const HOURLY = 'temperature_2m,precipitation,precipitation_probability,snowfall,weather_code,wind_gusts_10m,surface_pressure,soil_temperature_0cm,soil_temperature_6cm,uv_index';
+const CURRENT = 'temperature_2m,apparent_temperature,weather_code,is_day,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure,pressure_msl,relative_humidity_2m,dew_point_2m';
+const HOURLY = 'temperature_2m,precipitation,precipitation_probability,snowfall,weather_code,wind_gusts_10m,surface_pressure,pressure_msl,soil_temperature_0cm,soil_temperature_6cm,uv_index';
 const DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,daylight_duration,uv_index_max,et0_fao_evapotranspiration,shortwave_radiation_sum';
 
 export function wetterUrl(ort) {
@@ -61,7 +61,7 @@ export const holeWetter = (ort) => mitCache('wetter:' + ort, () => holeJson(wett
 export function holePollen() {
   const { lat, lon } = ORTE.kapellen;
   const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}`
-    + '&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=1&timezone=Europe%2FBerlin';
+    + '&current=european_aqi&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=1&timezone=Europe%2FBerlin';
   return mitCache('pollen', () => holeJson(url));
 }
 

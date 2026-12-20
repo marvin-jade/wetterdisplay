@@ -73,6 +73,11 @@ Im Normalfall wechseln unten zwei Plätze alle 10 Minuten:
   - Regenradar: DWD-Radar und -Vorhersage über [Bright Sky](https://brightsky.dev), 1-km-Raster im Umkreis von 15 km. „Es regnet“, „Regen kommt in ca. … Min.“ oder „Kein Regen“. Zieht in der nächsten Stunde Regen heran, bleibt das Radar stehen.
   - Mond: berechnet (mittlerer Mondzyklus), auf etwa einen halben Tag genau.
 
+Unter dem Garten steht eine kleine Kachel, die alle 15 Minuten wechselt: **Luftdruck** (auf
+Meereshöhe, Tendenz über 3 Std.), **Luftfeuchte** mit Taupunkt und **Pollenflug** (Open-Meteo/CAMS,
+nur in der Saison) bzw. außerhalb der Saison die **Luftqualität** (Europäischer Luftqualitätsindex,
+Stufen der EEA). Die Einordnungen „nasskalt“, „schwül“ (Taupunkt ab 16°) usw. sind eigene Annahmen.
+
 Bei Sturm- oder Hochwasser-Alarm und in der Idar-Ansicht wechselt nichts.
 Demo der Kacheln: `?demo=winter&wechsel=1` (0 bis 5).
 
@@ -120,6 +125,22 @@ Auf dem Tablet `https://marvin-jade.github.io/wetterdisplay/?fotos` öffnen und 
 quadratisch zugeschnitten und **nur im Browser dieses Geräts** gespeichert, nicht im Repository.
 Fehlt ein Foto, zeigt die Seite die gezeichnete Figur. Achtung: Löscht man die Browserdaten
 von Fully Kiosk, sind auch die Fotos weg.
+
+## Fotos aus Ordnern auf dem Tablet (Fully Kiosk PLUS)
+
+Mit Fully PLUS liest die Seite zwei Ordner auf dem Tablet (`js/ordner.js`, `FOTO_ORDNER` in `js/config.js`):
+
+- `Pictures/Wetterdisplay/Opa/`: Fotos für Papas Gesicht oben. Der Dateiname beginnt mit der
+  Stimmung, z. B. `strahlend.jpg`, `strahlend-2.jpg`, `grummelig.jpg`. Mehrere Fotos je Stimmung
+  wechseln stündlich. Sie gehen den über `?fotos` gespeicherten vor.
+- `Pictures/Wetterdisplay/Nachmittag/`: Von 12 bis 16 Uhr läuft hier jede Minute ein Foto statt
+  der 5-Tage-Kurve. Bei einer DWD-Warnung bleibt die Kurve stehen.
+
+Nötig in Fully: „Enable JavaScript Interface (PLUS)“ (Ordner auflisten mit `fully.getFileList`) und
+„Localhost File Access (PLUS)“ (Bilder über `https://localhost/…`). Fully warnt, dass dann jede
+geladene Webseite die lokalen Dateien lesen kann, deshalb die URL-Whitelist auf diese Seite
+beschränken. Anderer Ordner: Start-URL mit `?ordner=/pfad`. Ohne Fully oder wenn die Bilder nicht
+ladbar sind, bleibt alles wie bisher. Die Fotos bleiben auf dem Tablet und kommen nie ins Repository.
 
 ## Tablet einrichten (Fully Kiosk Browser)
 

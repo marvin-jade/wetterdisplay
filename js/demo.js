@@ -21,7 +21,7 @@ function wetterDaten(s) {
   };
   const hourly = {
     time: [], temperature_2m: [], precipitation: [], precipitation_probability: [], snowfall: [], weather_code: [],
-    wind_gusts_10m: [], surface_pressure: [], soil_temperature_0cm: [], soil_temperature_6cm: [], uv_index: [],
+    wind_gusts_10m: [], surface_pressure: [], pressure_msl: [], soil_temperature_0cm: [], soil_temperature_6cm: [], uv_index: [],
   };
   tage.forEach((t, i) => {
     const d = new Date(start); d.setDate(d.getDate() + i);
@@ -57,6 +57,7 @@ function wetterDaten(s) {
       const boe = istHeute && s.boeenHeute?.[h] != null ? s.boeenHeute[h] : Math.round(t.boe * (0.55 + 0.45 * Math.sin(Math.PI * Math.max(0, h - 4) / 20)));
       hourly.wind_gusts_10m.push(boe);
       hourly.surface_pressure.push(1012 - (istHeute && s.druckFall ? Math.max(0, h - 8) * 1.4 : 0));
+      hourly.pressure_msl.push(Math.round((s.druck ?? 1018) - (istHeute ? (s.druckFall ? Math.max(0, h - 8) * 1.4 : (s.druckTrend ?? -0.6) * (24 - h)) : 0)));
       const bodenNacht = s.bodenNacht ?? -2;
       hourly.soil_temperature_0cm.push(Math.round((h >= 20 || h < 8 ? Math.min(temp, temp + bodenNacht) : temp + 1) * 10) / 10);
       hourly.soil_temperature_6cm.push(s.boden6 ?? Math.round(temp));
@@ -69,6 +70,7 @@ function wetterDaten(s) {
       time: isoH(new Date(s.jetzt)), temperature_2m: a.temp, apparent_temperature: a.gefuehlt, weather_code: a.code, is_day: 1,
       precipitation: a.regen ?? 0, snowfall: a.schnee ?? 0, wind_speed_10m: Math.round(a.boe * 0.6), wind_gusts_10m: a.boe,
       wind_direction_10m: a.richtung ?? 225, surface_pressure: 1008,
+      pressure_msl: null, relative_humidity_2m: a.feuchte ?? 87, dew_point_2m: a.taupunkt ?? Math.round(a.temp - (100 - (a.feuchte ?? 87)) / 5),
     },
     hourly, daily,
   };
@@ -153,7 +155,7 @@ export function demoDaten(name) {
         jetzt, sonne: ['05:39', '21:41'], boden6: 21,
         vergangen: Array.from({ length: 7 }, () => tag(27, 15, 0, 0, { et0: 4.6, uv: 7, rad: 26 })),
         tage: [tag(28, 15, 0, 0, { uv: 7, rad: 27, et0: 5 }), tag(31, 17, 0, 0, { uv: 8, rad: 27 }), tag(24, 16, 95, 8, { boe: 55 }), tag(22, 14, 2, 2), tag(25, 13, 0, 0)],
-        aktuell: { temp: 26, gefuehlt: 27, code: 0, boe: 15 },
+        aktuell: { temp: 26, gefuehlt: 27, code: 0, boe: 15, feuchte: 48, taupunkt: 14 },
       };
       return {
         jetzt, wetter: wetterDaten(s), wetterIdar: wetterDaten({ ...s, aktuell: { ...s.aktuell, temp: 24 } }),

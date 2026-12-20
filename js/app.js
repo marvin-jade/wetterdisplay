@@ -1,11 +1,12 @@
 // Steuerung: Daten regelmäßig holen, Ansicht wechseln, neu zeichnen.
 
-import { INTERVALL } from './config.js';
+import { INTERVALL, FOTO_ORDNER } from './config.js';
 import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, holeRadar, holeRhein, holeAbfall, ausCache } from './data.js';
 import { baueModell, pillenModell, fmtUhr, SPRUECHE } from './model.js';
 import { renderSeite } from './render.js';
 import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
 import { morph } from './morph.js';
+import { ladeOrdnerFotos } from './ordner.js';
 
 const params = new URLSearchParams(location.search);
 const demoName = params.get('demo');
@@ -16,6 +17,7 @@ const zustand = {
   wetter: null, wetterIdar: null, warnungen: null, warnungenIdar: null, pegel: null, pollen: null, normal: null, radar: null, rhein: null, abfall: null,
   demoJetzt: null,
   fotos: {},
+  ordner: { gesicht: {}, nachmittag: [] },
 };
 
 const buehne = document.getElementById('buehne');
@@ -25,6 +27,44 @@ const jetzt = () => (zustand.demoJetzt ? new Date(zustand.demoJetzt.getTime() + 
 const start = Date.now();
 
 // ---------- Zeichnen ----------
+
+// Papas Gesicht: Fotos aus dem Ordner „Opa“ vor den über ?fotos gespeicherten
+function aktuelleFotos(t) {
+  const fotos = { ...zustand.fotos };
+  const schritt = Math.floor(t.getTime() / FOTO_ORDNER.gesichtWechsel);
+  for (const [s, urls] of Object.entries(zustand.ordner.gesicht)) fotos[s] = urls[schritt % urls.length];
+  return fotos;
+}
+
+// Nachmittags (12–16 Uhr) Fotos statt der 5-Tage-Kurve – nicht bei DWD-Warnung
+function nachmittagsFoto(m, t) {
+  const liste = zustand.ordner.nachmittag;
+  if (!liste.length || m.leer || m.warnung || zustand.ansicht !== 'kapellen') return null;
+  const std = t.getHours();
+  if (std < FOTO_ORDNER.von || std >= FOTO_ORDNER.bis) return null;
+  return liste[Math.floor(t.getTime() / FOTO_ORDNER.wechsel) % liste.length];
+}
+
+// Lässt sich das erste Bild nicht laden (z. B. „Localhost File Access“ aus),
+// bleibt alles wie ohne Fotos statt einer leeren Fläche.
+const ladbar = (url) => new Promise((ok) => {
+  const img = new Image();
+  img.addEventListener('load', () => ok(true));
+  img.addEventListener('error', () => ok(false));
+  img.src = url;
+});
+
+async function ordnerEinlesen() {
+  const o = ladeOrdnerFotos(params.get('ordner') || undefined);
+  const erstes = o.nachmittag[0] || Object.values(o.gesicht)[0]?.[0];
+  if (erstes && !(await ladbar(erstes))) {
+    console.warn('Fotos aus dem Ordner nicht ladbar – Localhost File Access in Fully an?', erstes);
+    return;
+  }
+  zustand.ordner = o;
+  letztesHtml = '';
+  zeichnen();
+}
 
 function zeichnen() {
   const t = jetzt();
@@ -37,7 +77,7 @@ function zeichnen() {
   if (spruchTest && SPRUECHE[spruchTest] && m.jetzt) m.jetzt.spruch = { bild: spruchTest, text: SPRUECHE[spruchTest] };
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
-  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: zustand.fotos });
+  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m, t) });
   if (html !== letztesHtml) {
     morph(buehne, html);
     letztesHtml = html;
@@ -117,11 +157,12 @@ function startDemo() {
       ansicht: d.ansicht || 'kapellen',
       wetter: huelle(d.wetter), wetterIdar: huelle(d.wetterIdar),
       warnungen: huelle(d.warnungen), warnungenIdar: huelle(d.warnungenIdar),
-      pegel: huelle(d.pegel), pollen: d.pollen ? huelle(d.pollen) : null, normal: d.normal,
+      pegel: huelle(d.pegel), pollen: huelle(d.pollen || { current: { european_aqi: 17 }, hourly: {} }), normal: d.normal,
       radar: d.radar ? huelle(d.radar) : null, rhein: d.rhein ? huelle(d.rhein) : null,
       abfall: d.abfall ? huelle(d.abfall) : null,
     });
     zeichnen();
+    ordnerEinlesen();
     document.documentElement.dataset.bereit = '1';
   });
 }
@@ -138,6 +179,7 @@ function startEcht() {
   zustand.abfall = ausCache('abfall');
   zustand.pollen = ausCache('pollen');
   zeichnen();
+  ordnerEinlesen();
   aktualisieren(true).then(() => { document.documentElement.dataset.bereit = '1'; });
   setInterval(() => aktualisieren(false), 30 * 1000);
   setInterval(zeichnen, 1000);
@@ -155,5 +197,6 @@ skalieren();
 if (params.has('fotos')) {
   zeigeFotoEinstellungen(buehne);
 } else {
+  setInterval(ordnerEinlesen, FOTO_ORDNER.neuEinlesen);
   ladeFotos().then((f) => { zustand.fotos = f; if (demoName) startDemo(); else startEcht(); });
 }

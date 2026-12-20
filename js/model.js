@@ -128,6 +128,17 @@ const POLLEN = [
   ['mugwort_pollen', 'Beifußpollen', [5, 20, 50]],
   ['ragweed_pollen', 'Ambrosiapollen', [5, 10, 20]],
 ];
+function pollenHoechst(pollen) {
+  let best = null;
+  for (const [key, name, grenzen] of POLLEN) {
+    const werte = (pollen?.hourly?.[key] || []).filter((v) => v != null);
+    if (!werte.length) continue;
+    const stufe = grenzen.filter((g) => Math.max(...werte) >= g).length; // 0..3
+    if (stufe > 0 && (!best || stufe > best.stufe)) best = { name, stufe };
+  }
+  return best;
+}
+
 function pollenHinweis(pollen) {
   if (!pollen?.hourly) return null;
   let best = null;
@@ -140,6 +151,53 @@ function pollenHinweis(pollen) {
   }
   if (!best || best.stufe < 2) return null;
   return { icon: 'pollen', ton: 'green', text: `${best.name}: ${best.stufe === 3 ? 'stark' : 'mäßig'}` };
+}
+
+// ---------- Kleine Kachel unter dem Garten ----------
+// Wechselt alle 15 Minuten: Luftdruck, Luftfeuchte, Pollen bzw. Luftqualität.
+
+// Europäischer Luftqualitätsindex, Stufen der EEA (wie bei Open-Meteo)
+const AQI = [[20, 'Gut', 'green'], [40, 'Ordentlich', 'green'], [60, 'Mäßig', 'hi'], [80, 'Schlecht', 'alarm'], [100, 'Sehr schlecht', 'alarm'], [Infinity, 'Extrem schlecht', 'alarm']];
+
+function zusatzModell(w, h, pollen, takt) {
+  const cur = w.current;
+  const werte = [];
+  // Luftdruck auf Meereshöhe (wie beim Barometer), Tendenz über 3 Stunden
+  const p = w.hourly.pressure_msl;
+  const jetztP = cur.pressure_msl ?? p?.[h];
+  if (jetztP != null) {
+    const d = h >= 3 && p?.[h] != null && p?.[h - 3] != null ? p[h] - p[h - 3] : null;
+    let trend = { text: '→ gleich', ton: 'muted' };
+    if (d != null && d <= -3) trend = { text: '↘ fällt stark', ton: 'alarm' };
+    else if (d != null && d <= -1) trend = { text: '↘ fällt', ton: 'hi' };
+    else if (d != null && d >= 1) trend = { text: '↗ steigt', ton: 'green' };
+    werte.push({ art: 'druck', label: 'Luftdruck', wert: String(Math.round(jetztP)), einheit: 'hPa', oben: trend,
+      unten: d == null ? '' : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(Math.round(d))} in 3 Std.` });
+  }
+  // Luftfeuchte mit Taupunkt
+  const rf = cur.relative_humidity_2m, tp = cur.dew_point_2m, t = cur.temperature_2m;
+  if (rf != null) {
+    let gefuehl = { text: 'angenehm', ton: 'green' };
+    if (tp != null && tp >= 16) gefuehl = { text: 'schwül', ton: 'hi' };
+    else if (rf >= 85 && t < 10) gefuehl = { text: 'nasskalt', ton: 'lo' };
+    else if (rf >= 85) gefuehl = { text: 'feucht', ton: 'lo' };
+    else if (rf < 40) gefuehl = { text: 'trocken', ton: 'hi' };
+    werte.push({ art: 'feucht', label: 'Luftfeuchte', wert: String(Math.round(rf)), einheit: '%', oben: gefuehl,
+      unten: tp == null ? '' : `Taup. ${fmtTemp(tp)}` });
+  }
+  // Pollen in der Saison, sonst Luftqualität
+  const pol = pollenHoechst(pollen);
+  const aqi = pollen?.current?.european_aqi;
+  if (pol) {
+    const stufe = ['', 'gering', 'mäßig', 'stark'][pol.stufe];
+    const kurz = { Gräserpollen: 'Gräser', Birkenpollen: 'Birke', Erlenpollen: 'Erle', Beifußpollen: 'Beifuß', Ambrosiapollen: 'Ambrosia' };
+    werte.push({ art: 'pollen', label: 'Pollenflug', wert: kurz[pol.name] || pol.name, einheit: '',
+      oben: { text: stufe, ton: pol.stufe >= 3 ? 'alarm' : pol.stufe === 2 ? 'hi' : 'green' }, unten: 'heute' });
+  } else if (aqi != null) {
+    const [, text, ton] = AQI.find(([g]) => aqi < g);
+    werte.push({ art: 'luft', label: 'Luftqualität', wert: text, einheit: '', oben: { text: 'EU-Index', ton: 'muted' }, unten: String(Math.round(aqi)) });
+  }
+  return werte.length ? werte[takt % werte.length] : null;
 }
 
 // ---------- DWD-Warnungen ----------
@@ -367,6 +425,7 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
       fruehling: () => ({ typ: 'aussaat', ...aussaatModell(w, d, h, jetzt) }),
       sommer: () => ({ typ: 'giessen', ...giessModell(w, d, h) }),
     }[jahreszeit]();
+    garten.zusatz = zusatzModell(w, h, pollen?.data, taktVorgabe ?? Math.floor(jetzt.getTime() / INTERVALL.zusatzWechsel));
     kacheln.push(garten);
     // Wechselnde Kacheln: alle 10 Minuten die nächste
     const takt = taktVorgabe ?? Math.floor(jetzt.getTime() / INTERVALL.kachelWechsel);

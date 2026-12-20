@@ -35,7 +35,7 @@ ${flocke(470, 112, 2.2, 10)}${flocke(1240, 300, 3, 25)}${flocke(30, 760, 3.4, 5)
   return '';
 }
 
-export function renderSeite(m, { pille, countdown, fotos = {} }) {
+export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null }) {
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
   }
@@ -46,7 +46,7 @@ ${m.warnung ? warnZeile(m.warnung) : ''}
 <div class="haupt">
 ${jetztKachel(m)}
 <div class="rechts">
-${tageKachel(m.tage)}
+${nachmittagsFoto ? fotoKachel(nachmittagsFoto) : tageKachel(m.tage)}
 <div class="kacheln">${m.kacheln.map(kachel).join('')}</div>
 </div>
 </div>
@@ -130,6 +130,9 @@ function rueckwaerts(punkte) {
   return kurve(r).replace(/^M[^C]*/, `L${r[0][0].toFixed(1)} ${r[0][1].toFixed(1)}`);
 }
 
+// Nachmittagsfoto aus dem Tablet-Ordner, gleiche Größe wie die 5-Tage-Kurve
+const fotoKachel = (url) => `<div class="karte foto-tage"><img src="${esc(url)}" alt=""></div>`;
+
 function tageKachel(tage) {
   const xs = tage.map((_, i) => 70 + 148 * i);
   const alle = tage.flatMap((t) => [t.max, t.min]);
@@ -166,7 +169,28 @@ ${marken}
 
 // ---------- Kacheln ----------
 
+// Kleine Kachel unter dem Garten (Luftdruck, Luftfeuchte, Pollen/Luftqualität)
+const ZUSATZ_ICON = {
+  druck: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/><path d="M8 5.5l1 1.7M16 5.5l-1 1.7"/></svg>',
+  feucht: '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="#4a90d9"/><path d="M9 14a3 3 0 0 0 3 3" stroke="#fff" stroke-width="1.5" fill="none"/></svg>',
+  luft: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5cc98a" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>',
+  pollen: '<svg width="28" height="28" viewBox="0 0 24 24" fill="#e8c34a"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="2"/><circle cx="12" cy="19.5" r="2"/><circle cx="4.5" cy="12" r="2"/><circle cx="19.5" cy="12" r="2"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/></svg>',
+};
+
+function zusatzKachel(z) {
+  const lang = z.wert.length > 8 ? ' z-lang' : '';
+  return `<div class="karte kachel kachel-zusatz">${ZUSATZ_ICON[z.art]}
+<div class="z-mitte"><div class="z-label">${esc(z.label)}</div><div class="z-wert${lang}">${esc(z.wert)}${z.einheit ? ` <small>${esc(z.einheit)}</small>` : ''}</div></div>
+<div class="z-rechts"><span class="ton-${z.oben.ton}">${esc(z.oben.text)}</span><br><span class="z-unten">${esc(z.unten)}</span></div>
+</div>`;
+}
+
 function kachel(k) {
+  if (k.zusatz) return `<div class="spalte">${kachelInhalt(k)}${zusatzKachel(k.zusatz)}</div>`;
+  return kachelInhalt(k);
+}
+
+function kachelInhalt(k) {
   switch (k.typ) {
     case 'frost': return frostKachel(k);
     case 'giessen': return giessKachel(k);

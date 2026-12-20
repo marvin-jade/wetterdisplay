@@ -22,6 +22,17 @@ export const ORTE = {
   },
 };
 
+// Fotos aus Ordnern auf dem Tablet (nur Fully Kiosk PLUS, siehe js/ordner.js)
+export const FOTO_ORDNER = {
+  basis: '/storage/emulated/0/Pictures/Wetterdisplay',
+  opa: 'Opa', // Papas Gesicht oben
+  nachmittag: 'Nachmittag', // statt der 5-Tage-Kurve
+  von: 12, bis: 16, // Uhrzeit, in der die Nachmittagsfotos laufen
+  wechsel: 60 * 1000, // nächstes Foto nach 1 Minute
+  gesichtWechsel: 60 * 60 * 1000, // mehrere Fotos je Stimmung: stündlich wechseln
+  neuEinlesen: 30 * 60 * 1000, // Ordner neu einlesen
+};
+
 export const INTERVALL = {
   wetter: 10 * 60 * 1000, // Open-Meteo
   warnungen: 5 * 60 * 1000, // DWD über Bright Sky
@@ -30,6 +41,7 @@ export const INTERVALL = {
   radar: 5 * 60 * 1000, // DWD-Radar über Bright Sky
   rhein: 15 * 60 * 1000, // PEGELONLINE Düsseldorf
   kachelWechsel: 10 * 60 * 1000, // wechselnde Kacheln
+  zusatzWechsel: 15 * 60 * 1000, // kleine Kachel unter dem Garten
   abfall: 6 * 60 * 60 * 1000, // data/abfall.json (feste Termine)
   versionCheck: 30 * 60 * 1000, // neue Version der Seite? -> neu laden
   neuLaden: 6 * 60 * 60 * 1000, // Seite spätestens alle 6 Std. neu laden
