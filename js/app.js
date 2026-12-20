@@ -36,12 +36,12 @@ function aktuelleFotos(t) {
   return fotos;
 }
 
-// Nachmittags (12–16 Uhr) Fotos statt der 5-Tage-Kurve – nicht bei DWD-Warnung
+// In den Zeitfenstern (12–13, 14–15, 16–17 Uhr) Fotos statt der 5-Tage-Kurve – nicht bei DWD-Warnung
 function nachmittagsFoto(m, t) {
   const liste = zustand.ordner.nachmittag;
   if (!liste.length || m.leer || m.warnung || zustand.ansicht !== 'kapellen') return null;
   const std = t.getHours();
-  if (std < FOTO_ORDNER.von || std >= FOTO_ORDNER.bis) return null;
+  if (!FOTO_ORDNER.zeiten.some(([von, bis]) => std >= von && std < bis)) return null;
   return liste[Math.floor(t.getTime() / FOTO_ORDNER.wechsel) % liste.length];
 }
 
