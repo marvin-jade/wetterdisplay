@@ -1,0 +1,487 @@
+// Aus den Rohdaten wird ein „Anzeige-Modell“: welche Texte, Zahlen,
+// Symbole, welches Design. Keine DOM-Zugriffe hier.
+
+import { SCHWELLE, SOMMER_MONATE } from './config.js';
+import { tagIndex } from './data.js';
+
+const WOCHENTAG_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WOCHENTAG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const RICHTUNG = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
+
+export const fmtTemp = (t) => (t == null || Number.isNaN(t) ? '–' : `${Math.round(t) === 0 ? 0 : Math.round(t)}°`.replace('-', '−'));
+export const fmtZahl = (n) => String(Math.round(n)).replace('-', '−');
+const zweistellig = (n) => String(n).padStart(2, '0');
+export const fmtUhr = (d) => `${zweistellig(d.getHours())}:${zweistellig(d.getMinutes())}`;
+export const fmtDatum = (d) => `${WOCHENTAG[d.getDay()]}, ${d.getDate()}. ${MONAT[d.getMonth()]}`;
+const isoTag = (d) => `${d.getFullYear()}-${zweistellig(d.getMonth() + 1)}-${zweistellig(d.getDate())}`;
+
+// ---------- Wettercodes (WMO, wie bei Open-Meteo) ----------
+
+const REGEN = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82]);
+const SCHNEE = new Set([71, 73, 75, 77, 85, 86]);
+const GEWITTER = new Set([95, 96, 99]);
+
+export function beschreibung(code, tag = true) {
+  const t = {
+    0: tag ? 'Sonnig' : 'Klar', 1: tag ? 'Überwiegend sonnig' : 'Überwiegend klar', 2: 'Teils bewölkt', 3: 'Bedeckt',
+    45: 'Nebel', 48: 'Nebel mit Reif',
+    51: 'Leichter Nieselregen', 53: 'Nieselregen', 55: 'Starker Nieselregen',
+    56: 'Gefrierender Niesel', 57: 'Gefrierender Niesel',
+    61: 'Leichter Regen', 63: 'Regen', 65: 'Starker Regen', 66: 'Gefrierender Regen', 67: 'Gefrierender Regen',
+    71: 'Leichter Schneefall', 73: 'Schneefall', 75: 'Starker Schneefall', 77: 'Schneegriesel',
+    80: 'Regenschauer', 81: 'Regenschauer', 82: 'Heftige Schauer', 85: 'Schneeschauer', 86: 'Schneeschauer',
+    95: 'Gewitter', 96: 'Gewitter mit Hagel', 99: 'Gewitter mit Hagel',
+  };
+  return t[code] ?? 'Wechselhaft';
+}
+
+export function symbolArt(code, tag = true, temp = 5) {
+  if (code === 0 || code === 1) return tag ? 'sonne' : 'mond';
+  if (code === 2) return tag ? 'heiter' : 'heiterNacht';
+  if (code === 3) return 'wolke';
+  if (code === 45 || code === 48) return 'nebel';
+  if (GEWITTER.has(code)) return 'gewitter';
+  if (SCHNEE.has(code)) return 'schnee';
+  if (code === 56 || code === 57 || code === 66 || code === 67) return 'schneeregen';
+  if (REGEN.has(code)) return temp <= 2 ? 'schneeregen' : 'regen';
+  return 'wolke';
+}
+
+const istNass = (code) => REGEN.has(code) || SCHNEE.has(code) || GEWITTER.has(code);
+
+// ---------- Hilfen für Open-Meteo-Zeitreihen ----------
+
+function stundenIndex(w, jetzt) {
+  const zeiten = w.hourly.time;
+  let i = 0;
+  for (let k = 0; k < zeiten.length; k++) {
+    if (new Date(zeiten[k]) <= jetzt) i = k; else break;
+  }
+  return i;
+}
+
+function tagesIndex(w, jetzt) {
+  const heute = isoTag(jetzt);
+  const i = w.daily.time.indexOf(heute);
+  return i >= 0 ? i : 0;
+}
+
+function uhrText(iso) {
+  return `${new Date(iso).getHours()} Uhr`;
+}
+
+// ---------- Hinweise ----------
+
+function regenHinweis(w, h, ort) {
+  const p = w.hourly.precipitation, zeiten = w.hourly.time, codes = w.hourly.weather_code;
+  const schneeJetzt = SCHNEE.has(w.current.weather_code) || (w.current.snowfall ?? 0) > 0;
+  const nassJetzt = (w.current.precipitation ?? 0) > 0 || istNass(w.current.weather_code);
+  const wort = (i) => (SCHNEE.has(codes[i]) ? 'Schnee' : (w.hourly.temperature_2m[i] <= 2 ? 'Schneeregen' : 'Regen'));
+  if (nassJetzt) {
+    let k = h + 1;
+    while (k < p.length && k <= h + 24 && p[k] >= 0.1) k++;
+    const art = schneeJetzt ? 'Schnee' : (w.current.temperature_2m <= 2 ? 'Schneeregen' : wort(h));
+    if (k > h + 24) return { icon: 'tropfen', ton: 'lo', text: `${art} den ganzen Tag` };
+    return { icon: 'tropfen', ton: 'lo', text: `${art} bis ca. ${uhrText(zeiten[k])}` };
+  }
+  for (let k = h + 1; k <= h + 6 && k < p.length; k++) {
+    if (p[k] >= 0.2) return { icon: 'tropfen', ton: 'lo', text: `${wort(k)} ab ca. ${uhrText(zeiten[k])}` };
+  }
+  return null;
+}
+
+function normalHinweis(w, d, normal) {
+  if (!normal) return null;
+  const tag = w.daily.time[d];
+  const soll = normal[tagIndex(tag)];
+  if (soll == null) return null;
+  const ist = (w.daily.temperature_2m_max[d] + w.daily.temperature_2m_min[d]) / 2;
+  const diff = Math.round(ist - soll);
+  if (diff >= 1) return { icon: 'pfeilHoch', ton: 'hi', text: `${diff}° wärmer als üblich` };
+  if (diff <= -1) return { icon: 'pfeilRunter', ton: 'frost', text: `${-diff}° kälter als üblich` };
+  return { icon: 'haken', ton: 'green', text: 'So warm wie üblich' };
+}
+
+function druckHinweis(w, h) {
+  const p = w.hourly.surface_pressure;
+  if (h < 3 || p[h] == null || p[h - 3] == null) return null;
+  const d = p[h] - p[h - 3];
+  if (d <= -3) return { icon: 'pfeilRunter', ton: 'alarm', text: 'Luftdruck fällt stark' };
+  if (d <= -1.5) return { icon: 'pfeilRunter', ton: 'hi', text: 'Luftdruck fällt' };
+  return null;
+}
+
+function uvHinweis(w, d) {
+  const uv = Math.round(w.daily.uv_index_max[d] ?? 0);
+  if (uv >= 6) return { icon: 'uv', ton: 'uv', text: `UV ${uv} · Sonnencreme!` };
+  if (uv >= 3) return { icon: 'uv', ton: 'uv', text: `UV ${uv} · mittel` };
+  return null;
+}
+
+// Pollen: Höchstwert heute (Pollen/m³). Grenzen grob angelehnt an gängige
+// Belastungsstufen – Annahme, keine amtliche DWD-Skala.
+const POLLEN = [
+  ['grass_pollen', 'Gräserpollen', [5, 30, 80]],
+  ['birch_pollen', 'Birkenpollen', [10, 50, 100]],
+  ['alder_pollen', 'Erlenpollen', [10, 50, 100]],
+  ['mugwort_pollen', 'Beifußpollen', [5, 20, 50]],
+  ['ragweed_pollen', 'Ambrosiapollen', [5, 10, 20]],
+];
+function pollenHinweis(pollen) {
+  if (!pollen?.hourly) return null;
+  let best = null;
+  for (const [key, name, grenzen] of POLLEN) {
+    const werte = (pollen.hourly[key] || []).filter((v) => v != null);
+    if (!werte.length) continue;
+    const max = Math.max(...werte);
+    const stufe = grenzen.filter((g) => max >= g).length; // 0..3
+    if (stufe > 0 && (!best || stufe > best.stufe)) best = { name, stufe };
+  }
+  if (!best || best.stufe < 2) return null;
+  return { icon: 'pollen', ton: 'green', text: `${best.name}: ${best.stufe === 3 ? 'stark' : 'mäßig'}` };
+}
+
+// ---------- DWD-Warnungen ----------
+
+const SCHWERE = { minor: 1, moderate: 2, severe: 3, extreme: 4 };
+
+function schoeneWorte(s) {
+  // „STURMBÖEN“ -> „Sturmböen“, „FROST“ -> „Frost“
+  return s.toLowerCase().replace(/(^|[\s/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+}
+
+export function aktiveWarnungen(liste, jetzt) {
+  if (!liste) return [];
+  return liste
+    .filter((a) => (!a.expires || new Date(a.expires) > jetzt) && new Date(a.onset) <= new Date(jetzt.getTime() + 36 * 3600e3))
+    .sort((a, b) => (SCHWERE[b.severity] || 0) - (SCHWERE[a.severity] || 0) || new Date(a.onset) - new Date(b.onset));
+}
+
+function zeitraum(a, jetzt) {
+  const von = new Date(a.onset), bis = a.expires ? new Date(a.expires) : null;
+  const tagText = (d) => {
+    const diff = Math.round((new Date(isoTag(d)) - new Date(isoTag(jetzt))) / 864e5);
+    if (diff === 0) return 'heute';
+    if (diff === 1) return 'morgen';
+    return WOCHENTAG[d.getDay()];
+  };
+  const bisText = bis ? (isoTag(bis) === isoTag(von) || (von <= jetzt && isoTag(bis) === isoTag(jetzt)) ? `${bis.getHours()} Uhr` : `${tagText(bis)} ${bis.getHours()} Uhr`) : '';
+  if (von <= jetzt) return bis ? `jetzt bis ${bisText}` : 'jetzt';
+  const start = `${tagText(von)} ${von.getHours()}`;
+  return bis ? `${start[0].toUpperCase()}${start.slice(1)} bis ${bisText}` : `${start[0].toUpperCase()}${start.slice(1)} Uhr`;
+}
+
+function warnText(a, jetzt) {
+  let name = schoeneWorte(a.event || a.headline.replace(/^Amtliche (Unwetter)?warnung vor /i, ''));
+  const kmh = [...(a.description || '').matchAll(/(\d{2,3})\s*km\/h/g)].map((m) => +m[1]);
+  if (kmh.length) name += ` bis ${Math.max(...kmh)} km/h`;
+  return `${name} · ${zeitraum(a, jetzt)}`;
+}
+
+const istSturmWarnung = (a) => /STURM|ORKAN/i.test(a.event || a.headline);
+const istGlaetteWarnung = (a) => /GLÄTTE|GLATTEIS|GLAETTE/i.test(a.event || a.headline);
+
+// ---------- Pegel ----------
+
+function pegelAuswahl(pegel, fluss, jetzt) {
+  if (!pegel?.data) return null;
+  if (fluss === 'erft') {
+    const liste = pegel.data.erft || [];
+    // Neubrück bevorzugt; Glesch, wenn Neubrück gestört ist oder hängt
+    const gut = liste.find((s) => !s.remark && !s.stuck && s.value != null);
+    const s = gut || liste.find((x) => x.value != null);
+    return s ? { ...s, stand: pegel.t, ersatz: s !== liste[0] } : null;
+  }
+  const s = pegel.data.nahe;
+  return s && s.value != null ? { ...s, stand: pegel.t, ersatz: false } : null;
+}
+
+function pegelModell(s, jetzt) {
+  if (!s) return null;
+  const grenzen = s.info || s.mh || [];
+  const stufe = grenzen.filter((g) => g != null && s.value >= g).length;
+  // Trend: Vergleich mit dem Wert vor ca. 3 Stunden
+  let trend = { pfeil: '→', text: 'gleich' };
+  const serie = s.series || [];
+  if (serie.length > 3) {
+    const zielZeit = new Date(s.time).getTime() - 3 * 3600e3;
+    let alt = serie[0];
+    for (const p of serie) if (new Date(p[0]).getTime() <= zielZeit) alt = p;
+    const d = s.value - alt[1];
+    if (d >= 10) trend = { pfeil: '↗', text: 'steigt' };
+    else if (d >= 2) trend = { pfeil: '↗', text: 'steigt leicht' };
+    else if (d <= -10) trend = { pfeil: '↘', text: 'fällt' };
+    else if (d <= -2) trend = { pfeil: '↘', text: 'fällt leicht' };
+  }
+  const datenZeit = new Date(s.time);
+  const alt = jetzt - datenZeit > 3 * 3600e3;
+  const stufenText = s.info
+    ? ['Normal', 'Info-Stufe 1', 'Info-Stufe 2', 'Info-Stufe 3'][stufe]
+    : ['Normal', 'Meldehöhe'][Math.min(stufe, 1)];
+  return {
+    name: s.name, wert: Math.round(s.value), stufe, stufenText, trend,
+    grenze: grenzen[0], grenzeName: s.info ? 'Info-Stufe' : 'Meldehöhe',
+    serie, alt, standText: alt ? `Stand ${fmtUhr(datenZeit)}${isoTag(datenZeit) !== isoTag(jetzt) ? ` (${datenZeit.getDate()}.${datenZeit.getMonth() + 1}.)` : ''}` : null,
+    ersatz: s.ersatz,
+  };
+}
+
+// ---------- Hauptfunktion ----------
+
+export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warnungenIdar, pegel, pollen, normal }) {
+  const ort = ansicht === 'idar' ? 'idar' : 'kapellen';
+  const wRes = ort === 'idar' ? wetterIdar : wetter;
+  const w = wRes?.data;
+  if (!w) return { leer: true, ort };
+
+  const h = stundenIndex(w, jetzt);
+  const d = tagesIndex(w, jetzt);
+  const sommer = SOMMER_MONATE.includes(jetzt.getMonth() + 1);
+  const cur = w.current;
+  const sonnenaufgang = new Date(w.daily.sunrise[d]);
+  const sonnenuntergang = new Date(w.daily.sunset[d]);
+  const istTag = jetzt >= sonnenaufgang && jetzt < sonnenuntergang;
+
+  // Warnungen
+  const warnListe = aktiveWarnungen((ort === 'idar' ? warnungenIdar : warnungen)?.data, jetzt);
+  const laufend = warnListe.filter((a) => new Date(a.onset) <= jetzt);
+  const warnung = warnListe[0] ? {
+    text: warnText(warnListe[0], jetzt),
+    rot: (SCHWERE[warnListe[0].severity] || 1) >= 3 || (istSturmWarnung(warnListe[0]) && new Date(warnListe[0].onset) <= jetzt),
+    weitere: warnListe.length - 1,
+  } : null;
+
+  // Böen der nächsten Stunden
+  const boeen = w.hourly.wind_gusts_10m;
+  const naechste8 = [];
+  for (let k = h; k < h + 8 && k < boeen.length; k++) naechste8.push({ stunde: new Date(w.hourly.time[k]).getHours(), wert: boeen[k] });
+  const maxBoe8 = Math.max(...naechste8.map((x) => x.wert));
+  const windAlarm = ort === 'kapellen'
+    && (laufend.some(istSturmWarnung) || (cur.wind_gusts_10m ?? 0) >= SCHWELLE.sturmBoeen);
+
+  // Pegel
+  const fluss = ort === 'idar' ? 'nahe' : 'erft';
+  const pegelM = pegelModell(pegelAuswahl(pegel, fluss, jetzt), jetzt);
+  const flutAlarm = ort === 'kapellen' && pegelM && !pegelM.alt && pegelM.stufe >= 1;
+
+  // Design
+  let thema;
+  if (ort === 'idar') thema = 'idar';
+  else if (windAlarm) thema = 'sturm';
+  else if (!istTag) thema = 'nacht';
+  else if (istNass(cur.weather_code) || (cur.precipitation ?? 0) > 0) thema = 'regen';
+  else thema = 'hell';
+
+  // „Jetzt“
+  const nass = istNass(cur.weather_code) || (cur.precipitation ?? 0) > 0;
+  let art = symbolArt(cur.weather_code, istTag, cur.temperature_2m);
+  let text = beschreibung(cur.weather_code, istTag);
+  if (REGEN.has(cur.weather_code) && ![56, 57, 66, 67].includes(cur.weather_code) && cur.temperature_2m <= 2) text = 'Schneeregen';
+  if (windAlarm) { art = nass ? 'sturmregen' : 'wind'; text = nass ? 'Sturm und Regen' : 'Stürmisch'; }
+  else if ((cur.wind_gusts_10m ?? 0) >= SCHWELLE.boeenGelb && !nass) { art = 'wind'; text = 'Windig'; }
+
+  const hinweise = [];
+  const add = (x) => { if (x && hinweise.length < 2) hinweise.push(x); };
+  add(regenHinweis(w, h, ort));
+  if (windAlarm) add(druckHinweis(w, h));
+  if (ort === 'idar') {
+    const kap = wetter?.data?.current?.temperature_2m;
+    if (kap != null) {
+      const diff = Math.round(cur.temperature_2m - kap);
+      add(diff <= -1 ? { icon: 'pfeilRunter', ton: 'frost', text: `${-diff}° kälter als in Kapellen` }
+        : diff >= 1 ? { icon: 'pfeilHoch', ton: 'hi', text: `${diff}° wärmer als in Kapellen` }
+          : { icon: 'haken', ton: 'green', text: 'So warm wie in Kapellen' });
+    }
+  } else {
+    if (sommer) { add(uvHinweis(w, d)); add(pollenHinweis(pollen?.data)); }
+    add(normalHinweis(w, d, normal));
+  }
+  if (hinweise.length < 2) add({ icon: 'sonneKlein', ton: 'uv', text: 'Heute bleibt es trocken' });
+
+  // Sonnenbogen
+  const hellMin = Math.round((sonnenuntergang - sonnenaufgang) / 60000);
+  const restMin = (sonnenuntergang - jetzt) / 60000;
+  let bogenMitte;
+  if (istTag && restMin <= 45) bogenMitte = 'gleich dunkel';
+  else if (!istTag && jetzt < sonnenaufgang && (sonnenaufgang - jetzt) / 60000 <= 60) bogenMitte = 'gleich hell';
+  else bogenMitte = `${Math.floor(hellMin / 60)} Std. ${hellMin % 60} Min. hell`;
+  const sonne = {
+    auf: fmtUhr(sonnenaufgang), unter: fmtUhr(sonnenuntergang), mitte: bogenMitte,
+    anteil: istTag ? (jetzt - sonnenaufgang) / (sonnenuntergang - sonnenaufgang) : null,
+  };
+
+  // 5 Tage
+  const tage = [];
+  for (let k = d; k < d + 5 && k < w.daily.time.length; k++) {
+    const datum = new Date(w.daily.time[k] + 'T12:00');
+    const max = w.daily.temperature_2m_max[k], min = w.daily.temperature_2m_min[k];
+    const regen = w.daily.precipitation_sum[k] ?? 0, schnee = w.daily.snowfall_sum[k] ?? 0;
+    const boeMax = w.daily.wind_gusts_10m_max[k] ?? 0;
+    const code = w.daily.weather_code[k];
+    let plakette = null;
+    if (boeMax >= SCHWELLE.sturmTag) plakette = 'sturm';
+    else if (GEWITTER.has(code)) plakette = 'gewitter';
+    else if (max >= SCHWELLE.hitze) plakette = 'hitze';
+    else if (ort === 'idar' && min <= 0 && regen >= SCHWELLE.trockenMm) plakette = 'glaette';
+    else if (schnee >= 1) plakette = 'schnee';
+    else if (min < 0) plakette = 'frost';
+    let niederschlag;
+    if (schnee >= 1) niederschlag = { text: `${Math.round(schnee)} cm Schnee`, ton: 'snow' };
+    else if (regen >= SCHWELLE.trockenMm) niederschlag = { text: `${Math.max(1, Math.round(regen))} mm`, ton: 'lo' };
+    else niederschlag = { text: 'trocken', ton: 'muted' };
+    tage.push({
+      name: k === d ? 'Heute' : WOCHENTAG_KURZ[datum.getDay()],
+      art: boeMax >= SCHWELLE.sturmTag ? 'wind' : symbolArt(code, true, (max + min) / 2),
+      max, min, niederschlag, plakette,
+    });
+  }
+
+  // Kacheln
+  const kacheln = [];
+  const wind = {
+    jetzt: cur.wind_gusts_10m ?? 0,
+    richtung: RICHTUNG[Math.round(((cur.wind_direction_10m ?? 0) % 360) / 45) % 8],
+    ausblick: windAusblick(w, d, h, jetzt),
+  };
+  const solar = solarStufe(w.daily.shortwave_radiation_sum[d]);
+
+  if (ort === 'idar') {
+    kacheln.push({ typ: 'strasse', ...strassenModell(w, h, jetzt, laufend.some(istGlaetteWarnung) || warnListe.some(istGlaetteWarnung)) });
+    kacheln.push({ typ: 'pegel', fluss: 'Nahe', pegel: pegelM });
+    kacheln.push({ typ: 'wind', wind });
+  } else if (windAlarm) {
+    kacheln.push({ typ: 'sturm', boeen: naechste8, max: Math.max(maxBoe8, cur.wind_gusts_10m ?? 0) });
+    kacheln.push({ typ: 'pegel', fluss: 'Erft', pegel: pegelM, alarm: flutAlarm });
+  } else if (flutAlarm) {
+    kacheln.push({ typ: 'flut', fluss: 'Erft', pegel: pegelM });
+    kacheln.push({ typ: 'windsolar', wind, solar });
+  } else {
+    kacheln.push(sommer ? { typ: 'giessen', ...giessModell(w, d, h) } : { typ: 'frost', ...frostModell(w, d, h, jetzt) });
+    kacheln.push({ typ: 'pegel', fluss: 'Erft', pegel: pegelM });
+    kacheln.push(sommer ? { typ: 'solar', wind, solar } : { typ: 'windsolar', wind, solar });
+  }
+
+  // Papa
+  let stimmung, blase;
+  const temp = cur.temperature_2m;
+  if (windAlarm) { stimmung = 'erschrocken'; blase = 'Alles festbinden!'; }
+  else if (flutAlarm) { stimmung = 'erschrocken'; blase = 'Die Erft ist hoch!'; }
+  else if (temp <= 0 || SCHNEE.has(cur.weather_code)) { stimmung = 'frierend'; blase = ort === 'idar' ? "Brrr, da ist's kalt!" : "Brrr, ist das kalt!"; }
+  else if (nass || hinweise[0]?.icon === 'tropfen') { stimmung = 'grummelig'; blase = 'Schirm nicht vergessen!'; }
+  else if (istTag && (cur.weather_code <= 1)) {
+    stimmung = 'strahlend';
+    blase = sommer && temp >= 18 ? 'Ab in den Garten!' : 'Herrliches Wetter!';
+  } else if (!istTag) { stimmung = 'heiter'; blase = jetzt.getHours() >= 18 ? 'Schönen Abend!' : 'Guten Morgen!'; }
+  else { stimmung = 'heiter'; blase = 'Bleibt trocken heute.'; }
+
+  return {
+    ort, thema, sommer,
+    titel: ort === 'idar' ? 'Idar-Oberstein' : 'Kapellen',
+    datum: fmtDatum(jetzt),
+    uhr: fmtUhr(jetzt),
+    stand: wRes.alt ? `Stand ${fmtUhr(new Date(wRes.t))}` : null,
+    papa: { stimmung, blase },
+    warnung,
+    jetzt: {
+      art, temp: fmtTemp(cur.temperature_2m), text,
+      unter: `Gefühlt ${fmtTemp(cur.apparent_temperature)} · heute ${fmtTemp(w.daily.temperature_2m_max[d])} / ${fmtTemp(w.daily.temperature_2m_min[d])}`,
+      hinweise, sonne,
+    },
+    tage,
+    kacheln,
+    windAlarm, flutAlarm,
+  };
+}
+
+// Kleines Modell für die Pille in der Kopfzeile (der andere Ort)
+export function pillenModell(wRes, jetzt) {
+  const w = wRes?.data;
+  if (!w) return null;
+  const d = tagesIndex(w, jetzt);
+  const tag = jetzt >= new Date(w.daily.sunrise[d]) && jetzt < new Date(w.daily.sunset[d]);
+  return { art: symbolArt(w.current.weather_code, tag, w.current.temperature_2m), temp: fmtTemp(w.current.temperature_2m) };
+}
+
+function windAusblick(w, d, h, jetzt) {
+  // Höchste Böe im Rest des Tages oder morgen, je nachdem was mehr ist
+  const boeen = w.hourly.wind_gusts_10m, zeiten = w.hourly.time;
+  const heute = isoTag(jetzt);
+  let restHeute = 0;
+  for (let k = h + 1; k < zeiten.length && zeiten[k].startsWith(heute); k++) restHeute = Math.max(restHeute, boeen[k]);
+  const morgen = w.daily.wind_gusts_10m_max[d + 1] ?? 0;
+  if (morgen > restHeute) return { text: `Morgen bis ${fmtZahl(morgen)}`, wert: morgen };
+  return { text: `Heute noch bis ${fmtZahl(restHeute)}`, wert: restHeute };
+}
+
+function solarStufe(mj) {
+  // Globalstrahlung des Tages in MJ/m². Grobe Einteilung (Annahme), bis
+  // kWp und Ausrichtung der Anlage bekannt sind.
+  const v = mj ?? 0;
+  if (v >= 18) return { text: 'Sehr guter Tag', kurz: 'sehr gut', anteil: Math.min(1, v / 28), ton: 'green' };
+  if (v >= 10) return { text: 'Guter Tag', kurz: 'gut', anteil: v / 28, ton: 'green' };
+  if (v >= 4) return { text: 'Mittlerer Tag', kurz: 'mittel', anteil: v / 28, ton: 'hi' };
+  return { text: 'Schwacher Tag', kurz: 'schwach', anteil: Math.max(0.06, v / 28), ton: 'muted' };
+}
+
+function frostModell(w, d, h, jetzt) {
+  // Kommende Nacht: von jetzt bis morgen 10 Uhr
+  const zeiten = w.hourly.time;
+  const ende = new Date(jetzt); ende.setDate(ende.getDate() + (jetzt.getHours() >= 10 ? 1 : 0)); ende.setHours(10, 0, 0, 0);
+  let bodenMin = Infinity, luftMin = Infinity, abBoden = null, abLuft = null;
+  for (let k = h; k < zeiten.length && new Date(zeiten[k]) <= ende; k++) {
+    const b = w.hourly.soil_temperature_0cm[k], l = w.hourly.temperature_2m[k];
+    if (b != null) { bodenMin = Math.min(bodenMin, b); if (b < 0 && !abBoden) abBoden = zeiten[k]; }
+    if (l != null) { luftMin = Math.min(luftMin, l); if (l < 0 && !abLuft) abLuft = zeiten[k]; }
+  }
+  const bilanz = wasserBilanz(w, d);
+  const regenBald = (w.daily.precipitation_sum[d] ?? 0) + (w.daily.precipitation_sum[d + 1] ?? 0) >= 2;
+  const genug = bilanz >= -5 || regenBald;
+  if (bodenMin < 0 || luftMin < 0) {
+    const nachts = luftMin < 0 ? 'Nachtfrost' : 'Bodenfrost nachts';
+    const ab = luftMin < 0 ? abLuft : abBoden;
+    const titel = luftMin < 0 && bodenMin < 0 ? 'Nacht- und Bodenfrost' : nachts;
+    return { wert: fmtTemp(Math.min(bodenMin, luftMin)), frost: true, titel, unter: new Date(ab) <= jetzt ? 'jetzt' : `ab ca. ${uhrText(ab)}`, genug };
+  }
+  return { wert: fmtTemp(Math.min(bodenMin, luftMin)), frost: false, titel: 'Kein Frost', unter: 'tiefster Wert heute Nacht', genug };
+}
+
+function wasserBilanz(w, d) {
+  // Niederschlag minus Verdunstung (ET0) der letzten 7 vollen Tage
+  let s = 0;
+  for (let k = Math.max(0, d - 7); k < d; k++) s += (w.daily.precipitation_sum[k] ?? 0) - (w.daily.et0_fao_evapotranspiration[k] ?? 0);
+  return s;
+}
+
+function giessModell(w, d, h) {
+  const bilanz = wasserBilanz(w, d);
+  const regenBald = (w.daily.precipitation_sum[d] ?? 0) + (w.daily.precipitation_sum[d + 1] ?? 0);
+  const giessen = bilanz <= SCHWELLE.giessenBilanz && regenBald < 5;
+  return {
+    wert: `${bilanz > 0 ? '+' : ''}${fmtZahl(bilanz)}`,
+    trocken: bilanz < -5,
+    titel: bilanz < -5 ? 'zu trocken (7 Tage)' : bilanz > 5 ? 'gut nass (7 Tage)' : 'ausgeglichen (7 Tage)',
+    boden: w.hourly.soil_temperature_6cm[h],
+    giessen,
+    regenBald,
+  };
+}
+
+function strassenModell(w, h, jetzt, dwdGlaette) {
+  const zeiten = w.hourly.time;
+  let ab = null, bodenMin = Infinity;
+  for (let k = h; k < h + 24 && k < zeiten.length; k++) {
+    const b = w.hourly.soil_temperature_0cm[k];
+    bodenMin = Math.min(bodenMin, b);
+    let nass = false;
+    for (let j = Math.max(0, k - 3); j <= k; j++) if ((w.hourly.precipitation[j] ?? 0) >= 0.1 || (w.hourly.snowfall[j] ?? 0) > 0) nass = true;
+    if (b <= 0.5 && nass && !ab) ab = zeiten[k];
+  }
+  const boden = w.hourly.soil_temperature_0cm[h];
+  if (dwdGlaette || ab) {
+    const wann = ab ? (new Date(ab) <= jetzt ? 'jetzt' : `ab ca. ${uhrText(ab)}`) : 'laut DWD';
+    return { wert: 'Glatt', ton: 'hi', unter: wann, boden, rat: 'Besuch lieber tagsüber' };
+  }
+  if (bodenMin <= 0) return { wert: 'Vorsicht', ton: 'hi', unter: 'Reifglätte möglich', boden, rat: 'Morgens vorsichtig fahren' };
+  return { wert: 'Frei', ton: 'green', unter: 'keine Glätte erwartet', boden, rat: 'Gute Fahrt!' };
+}

@@ -1,0 +1,66 @@
+# Wetterdisplay
+
+Wetterseite für ein Tablet (Samsung Galaxy Tab A8, quer, 1280 × 800 CSS-Pixel) in Kapellen.
+Statische Seite (HTML/CSS/JS), gehostet auf GitHub Pages. Kein Server, keine Schlüssel.
+
+**Adresse fürs Tablet:** https://marvin-jade.github.io/wetterdisplay/
+
+## Vorschau der Zustände (Demo-Daten)
+
+| Zustand | Link |
+|---|---|
+| Winter, Regen (Standard) | `?demo=winter` |
+| Sommer, Sonne, hell | `?demo=sommer` |
+| Sturm-Alarm | `?demo=sturm` |
+| Idar-Oberstein | `?demo=idar` |
+| Nach Sonnenuntergang | `?demo=nacht` |
+| Hochwasser-Alarm Erft | `?demo=flut` |
+
+Ohne `?demo=…` zeigt die Seite echte Daten.
+
+## Datenquellen
+
+| Was | Quelle | Abruf |
+|---|---|---|
+| Wetter jetzt, stündlich, 7 Tage, Boden, ET0, UV, Strahlung | [Open-Meteo Forecast](https://open-meteo.com/en/docs) | direkt im Browser, alle 10 Min. |
+| Pollen | Open-Meteo Air Quality | direkt, stündlich |
+| „wärmer/kälter als üblich“ | Open-Meteo Archiv (ERA5), Mittel 1991–2020 je Kalendertag ±7 Tage | einmal, dann 1 Jahr gespeichert |
+| DWD-Warnungen | [Bright Sky](https://brightsky.dev/docs/#/operations/getAlerts) (Gemeinde Grevenbroich bzw. Idar-Oberstein); Ersatz: DWD `warnings.json` (Kreis) | direkt, alle 5 Min. |
+| Erft | Hochwasserportal NRW, Pegel **Neubrück** (2747900000200, Info-Stufen 145/155/180 cm); Ersatz **Glesch** (2747390000100, 170/180/195 cm) | GitHub Action, alle 15 Min. → `data/pegel.json` |
+| Nahe | Hochwasservorhersagezentrale RLP, Pegel **Oberstein 2** (25400258, Meldehöhe 160 cm) | GitHub Action, alle 15 Min. → `data/pegel.json` |
+
+Die Pegelportale erlauben keine Abrufe von fremden Webseiten (kein CORS). Deshalb holt die
+GitHub Action (`.github/workflows/pages.yml`, Skript `scripts/fetch-pegel.mjs`) die Werte
+und legt sie neben die Seite. Neubrück wird automatisch durch Glesch ersetzt, wenn das Portal
+eine Störung meldet oder der Wert seit 4 Stunden unverändert ist.
+
+Fällt eine Quelle aus, zeigt die Seite die zuletzt gespeicherten Werte mit „Stand …“.
+
+## Verhalten
+
+- Daten werden regelmäßig neu geholt; nach dem Einschalten (Strom wieder an) sofort.
+- Die Seite lädt sich neu, wenn eine neue Version veröffentlicht wurde (Prüfung alle 30 Min.),
+  und sonst spätestens alle 6 Stunden.
+- Antippen der Idar-Oberstein-Pille wechselt die Ansicht, nach 2 Minuten geht es zurück.
+- Einstellungen (Orte, Schwellen, Intervalle) stehen in `js/config.js`.
+
+## Annahmen (bitte prüfen)
+
+- **Sommer-Kacheln** (Gießen, UV, Pollen) von Mai bis September, sonst Winter-Kacheln (Frost).
+- **Hintergrund:** tagsüber hell, bei Regen blau, nach Sonnenuntergang dunkelblau, bei Sturm-Alarm dunkelgrau.
+  Bewölkt, aber trocken am Tag zählt als hell.
+- **Sturm-Alarm:** laufende DWD-Warnung vor Sturm-/Orkanböen oder aktuelle Böen ab 75 km/h.
+  Plakette „Sturm“ im 5-Tage-Ausblick ab 65 km/h Tageshöchstböe.
+- **Hochwasser-Alarm:** Erft ab Informationsstufe 1.
+- **Solar:** nur grob „schwach / mittel / gut / sehr gut“ nach Globalstrahlung des Tages, bis kWp und Dachausrichtung bekannt sind.
+- **Pollen-Stufen** sind grobe eigene Grenzen (Pollen/m³), keine amtliche DWD-Skala.
+- **Straßenglätte (Idar):** Bodentemperatur ≤ 0,5 °C und Niederschlag in den Stunden davor, oder DWD-Glättewarnung.
+- **Papa-Gesicht:** gezeichnete Figur aus dem Entwurf, bis echte Fotos da sind. Fünfte Stimmung „heiter“
+  (Brille, Lächeln) für trockenes, bewölktes Wetter und abends.
+
+## Tablet einrichten (Fully Kiosk Browser)
+
+- Start-URL: https://marvin-jade.github.io/wetterdisplay/
+- „Sleep on Power Disconnect“ und „Turn Screen On on Power Connect“ an.
+- Bildschirm nicht drehen lassen (Querformat fest).
+- Das WLAN-Passwort gehört nicht in dieses Repository.

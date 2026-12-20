@@ -1,0 +1,293 @@
+// Baut das HTML der Seite aus dem Anzeige-Modell (Aufbau wie in den Entwürfen).
+
+import { wetterSymbol, papaGesicht, MINI } from './icons.js';
+import { fmtTemp, fmtZahl } from './model.js';
+import { SCHWELLE } from './config.js';
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const BERGE = `<svg class="berge" width="1280" height="300" viewBox="0 0 1280 300" aria-hidden="true">
+<path d="M0 300V150L90 110L170 135L300 40L380 90L470 60L600 140L720 55L800 95L900 30L1010 120L1110 75L1200 115L1280 90V300Z" fill="rgba(255,255,255,0.05)"/>
+<path d="M300 40L330 62L355 55L380 90L345 75L320 82ZM900 30L930 55L955 48L985 80L950 66L925 72ZM720 55L745 75L770 70L800 95L765 85Z" fill="rgba(255,255,255,0.07)"/>
+<path d="M0 300V215L140 160L250 200L380 140L520 210L660 165L800 220L950 150L1100 205L1280 170V300Z" fill="rgba(255,255,255,0.07)"/></svg>`;
+
+export function renderSeite(m, { pille, countdown }) {
+  if (m.leer) {
+    return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
+  }
+  return `<div class="screen thema-${m.thema}">
+${m.thema === 'idar' ? BERGE : ''}
+${kopf(m, pille, countdown)}
+${m.warnung ? warnZeile(m.warnung) : ''}
+<div class="haupt">
+${jetztKachel(m)}
+<div class="rechts">
+${tageKachel(m.tage)}
+<div class="kacheln">${m.kacheln.map(kachel).join('')}</div>
+</div>
+</div>
+</div>`;
+}
+
+function kopf(m, pille, countdown) {
+  const pilleHtml = m.ort === 'idar'
+    ? `<div class="pillen-spalte">
+<button class="pille pille-zurueck" data-aktion="kapellen">${MINI.haus}<span class="pille-name">Kapellen</span><span class="pille-temp">${esc(pille?.temp ?? '–')}</span>${MINI.chevron}</button>
+<div class="countdown">zurück nach Kapellen in ${esc(countdown)}</div></div>`
+    : `<button class="pille" data-aktion="idar">${pille ? wetterSymbol(pille.art, 34) : ''}<span class="pille-name">Idar-Oberstein</span><span class="pille-temp">${esc(pille?.temp ?? '–')}</span>${MINI.chevron}</button>`;
+  return `<div class="kopf">
+<div><h1>${esc(m.titel)}</h1><div class="datum">${esc(m.datum)}${m.stand ? ` · <span class="stand">${esc(m.stand)}</span>` : ''}</div></div>
+${pilleHtml}
+<div class="kopf-rechts">
+<div class="papa">${papaGesicht(m.papa.stimmung)}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${esc(m.papa.blase)}</div></div>
+<div class="uhr" id="uhr">${esc(m.uhr)}</div>
+</div>
+</div>`;
+}
+
+function warnZeile(w) {
+  return `<div class="warnung${w.rot ? ' warnung-rot' : ''}">${MINI.warn(w.rot ? 's-alarm' : 's-warn')}
+<span class="warn-text">${esc(w.text)}${w.weitere > 0 ? ` <span class="warn-mehr">+${w.weitere} weitere</span>` : ''}</span>
+<span class="warn-quelle">Warnung DWD</span></div>`;
+}
+
+function jetztKachel(m) {
+  const j = m.jetzt;
+  const hinweise = j.hinweise.map((h) => {
+    const icon = typeof MINI[h.icon] === 'function' ? MINI[h.icon]() : MINI[h.icon];
+    return `<div class="hinweis ton-${h.ton}">${icon}<span>${esc(h.text)}</span></div>`;
+  }).join('');
+  return `<div class="karte jetzt">
+<div>
+<div class="jetzt-oben">${wetterSymbol(j.art, 150, { anim: true })}<div class="temp-gross">${esc(j.temp)}</div></div>
+<div class="jetzt-text">${esc(j.text)}</div>
+<div class="jetzt-unter">${esc(j.unter)}</div>
+</div>
+<div class="hinweise">${hinweise}</div>
+${sonnenBogen(j.sonne)}
+</div>`;
+}
+
+function sonnenBogen(s) {
+  let sonne = '';
+  if (s.anteil != null) {
+    const a = Math.PI * (1 - Math.min(1, Math.max(0, s.anteil)));
+    const x = (192 + 172 * Math.cos(a)).toFixed(1), y = (100 - 80 * Math.sin(a)).toFixed(1);
+    sonne = `<path d="M20 100 A172 80 0 0 1 ${x} ${y}" fill="none" class="s-sunarc" stroke-width="4" stroke-linecap="round"/>
+<circle class="dc-glow c-sun" cx="${x}" cy="${y}" r="19" opacity="0.4"/><circle class="c-sun" cx="${x}" cy="${y}" r="11"/>`;
+  }
+  return `<div class="bogen"><svg width="384" height="112" viewBox="0 0 384 112" aria-hidden="true">
+<line x1="6" y1="100" x2="378" y2="100" class="s-linie" stroke-width="2"/>
+<path d="M20 100 A172 80 0 0 1 364 100" fill="none" class="s-linie2" stroke-width="3" stroke-dasharray="6 8"/>
+${sonne}</svg>
+<div class="bogen-zeiten"><span>${esc(s.auf)}</span><span class="muted">${esc(s.mitte)}</span><span>${esc(s.unter)}</span></div></div>`;
+}
+
+// ---------- 5 Tage mit geschwungenen Trendlinien ----------
+
+function kurve(punkte) {
+  // Catmull-Rom als kubische Bézier-Kurven
+  let d = `M${punkte[0][0].toFixed(1)} ${punkte[0][1].toFixed(1)}`;
+  for (let i = 0; i < punkte.length - 1; i++) {
+    const p0 = punkte[Math.max(0, i - 1)], p1 = punkte[i], p2 = punkte[i + 1], p3 = punkte[Math.min(punkte.length - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+function rueckwaerts(punkte) {
+  // gleiche Kurve, rückwärts (für die Fläche zwischen den Linien)
+  const r = [...punkte].reverse();
+  return kurve(r).replace(/^M[^C]*/, `L${r[0][0].toFixed(1)} ${r[0][1].toFixed(1)}`);
+}
+
+function tageKachel(tage) {
+  const xs = tage.map((_, i) => 70 + 148 * i);
+  const alle = tage.flatMap((t) => [t.max, t.min]);
+  const hi = Math.max(...alle), lo = Math.min(...alle);
+  const y = (t) => 36 + ((hi - t) / Math.max(4, hi - lo)) * 64 + (hi - lo < 4 ? (64 - ((hi - lo) / 4) * 64) / 2 : 0);
+  const mitRand = (werte) => {
+    const p = werte.map((t, i) => [xs[i], y(t)]);
+    const n = p.length;
+    const a = [0, p[0][1] + (p[0][1] - p[1][1]) * 0.12];
+    const b = [732, p[n - 1][1] + (p[n - 1][1] - p[n - 2][1]) * 0.12];
+    return [a, ...p, b];
+  };
+  const oben = mitRand(tage.map((t) => t.max)), unten = mitRand(tage.map((t) => t.min));
+  const flaeche = `${kurve(oben)} ${rueckwaerts(unten)} Z`;
+  const linien = xs.map((x) => `<line x1="${x}" y1="6" x2="${x}" y2="130" class="s-muted" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="3 5"/>`).join('');
+  const marken = tage.map((t, i) => `<circle class="c-hi" cx="${xs[i]}" cy="${y(t.max).toFixed(1)}" r="6"/><text class="t-text" x="${xs[i]}" y="${(y(t.max) - 12).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="800">${esc(fmtTemp(t.max))}</text>`
+    + `<circle class="c-lo" cx="${xs[i]}" cy="${y(t.min).toFixed(1)}" r="5"/><text class="t-muted" x="${xs[i]}" y="${(y(t.min) + 27).toFixed(1)}" text-anchor="middle" font-size="21" font-weight="600">${esc(fmtTemp(t.min))}</text>`).join('');
+  const PLAKETTE = { sturm: 'Sturm', frost: 'Frost', hitze: 'Hitze', gewitter: 'Gewitter', schnee: 'Schnee', glaette: 'Glätte' };
+  return `<div class="karte tage">
+<div class="tage-raster">${tage.map((t) => `<div class="tag"><div class="tag-name">${esc(t.name)}</div>${wetterSymbol(t.art, 54, { anim: t.art === 'wind' })}</div>`).join('')}</div>
+<svg width="732" height="136" viewBox="0 0 732 136" role="img" aria-label="Temperaturverlauf der nächsten Tage" class="kurven">
+<defs><linearGradient id="tf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-hi" stop-opacity="0.28"/><stop offset="1" class="stop-lo" stop-opacity="0.22"/></linearGradient>
+<linearGradient id="tmg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="732" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.096" stop-color="#fff" stop-opacity="1"/><stop offset="0.904" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="tm" maskUnits="userSpaceOnUse" x="0" y="0" width="732" height="136"><rect x="0" y="0" width="732" height="136" fill="url(#tmg)"/></mask></defs>
+${linien}
+<g mask="url(#tm)"><path d="${flaeche}" fill="url(#tf)"/>
+<path d="${kurve(oben)}" fill="none" class="s-hi" stroke-width="4" stroke-linecap="round"/>
+<path d="${kurve(unten)}" fill="none" class="s-lo" stroke-width="4" stroke-linecap="round"/></g>
+${marken}
+</svg>
+<div class="tage-raster">${tage.map((t) => `<div class="tag tag-unten"><div class="nieder ton-${t.niederschlag.ton}">${esc(t.niederschlag.text)}</div>${t.plakette ? `<div class="plakette p-${t.plakette}">${PLAKETTE[t.plakette]}</div>` : '<div class="plakette-leer"></div>'}</div>`).join('')}</div>
+</div>`;
+}
+
+// ---------- Kacheln ----------
+
+function kachel(k) {
+  switch (k.typ) {
+    case 'frost': return frostKachel(k);
+    case 'giessen': return giessKachel(k);
+    case 'pegel': return pegelKachel(k);
+    case 'windsolar': return windSolarKachel(k);
+    case 'solar': return solarKachel(k);
+    case 'wind': return windKachel(k);
+    case 'strasse': return strassenKachel(k);
+    case 'sturm': return sturmKachel(k);
+    case 'flut': return flutKachel(k);
+    default: return '';
+  }
+}
+
+const kopfzeile = (icon, titel) => `<div class="k-kopf">${icon}<span>${esc(titel)}</span></div>`;
+
+function frostKachel(k) {
+  return `<div class="karte kachel">
+${kopfzeile(MINI.blatt, 'Garten')}
+<div class="k-wert-zeile">${k.frost ? MINI.schneeflocke() : MINI.thermo()}<div class="k-wert${k.frost ? ' ton-frost' : ''}">${esc(k.wert)}</div></div>
+<div class="k-titel">${esc(k.titel)}</div>
+<div class="k-unter">${esc(k.unter)}</div>
+<div class="k-fuss ${k.genug ? 'ton-green' : 'ton-hi'}">${k.genug ? MINI.haken : MINI.tropfen}<span>${k.genug ? 'Genug Regen' : 'Eher trocken'}</span></div>
+</div>`;
+}
+
+function giessKachel(k) {
+  return `<div class="karte kachel">
+${kopfzeile(MINI.blatt, 'Garten')}
+<div class="k-wert-zeile">${MINI.giessTropfen}<div class="k-wert k-wert-52${k.trocken ? ' ton-trocken' : ' ton-green'}">${esc(k.wert)}<span class="einheit"> mm</span></div></div>
+<div class="k-titel">${esc(k.titel)}</div>
+<div class="k-unter">Boden ${k.boden != null ? esc(fmtZahl(k.boden)) : '–'} °C</div>
+<div class="k-fuss ${k.giessen ? 'ton-lo' : 'ton-green'}">${k.giessen ? MINI.tropfen : MINI.haken}<span>${k.giessen ? 'Abends gießen' : 'Nicht gießen nötig'}</span></div>
+</div>`;
+}
+
+function roehre(p, hoch = 170) {
+  const grenze = p.grenze || p.wert || 1;
+  const yTop = Math.max(8, Math.min(164, 166 - (p.wert / grenze) * 132));
+  const welle = `M-56 ${yTop.toFixed(1)} c7 -6 21 -6 28 0 s21 6 28 0 s21 -6 28 0 s21 6 28 0 s21 -6 28 0 s21 6 28 0 V170 H-56 Z`;
+  return `<svg width="56" height="${hoch}" viewBox="0 0 56 170" aria-hidden="true">
+<defs><clipPath id="roehre"><rect x="8" y="4" width="40" height="162" rx="20"/></clipPath></defs>
+<rect x="8" y="4" width="40" height="162" rx="20" class="c-roehre"/>
+<g clip-path="url(#roehre)"><path class="dc-wave c-water" d="${welle}"/></g>
+<line x1="4" y1="34" x2="52" y2="34" class="s-grenze" stroke-width="2.5" stroke-dasharray="5 4"/></svg>`;
+}
+
+function stufenPille(p) {
+  return `<div class="stufe stufe-${p.stufe}"><span class="punkt"></span>${esc(p.stufenText)}</div>`;
+}
+
+function pegelKachel(k) {
+  const p = k.pegel;
+  if (!p) {
+    return `<div class="karte kachel">${kopfzeile(MINI.wellen, k.fluss)}<div class="k-unter" style="margin-top:20px">Pegeldaten gerade nicht verfügbar</div></div>`;
+  }
+  return `<div class="karte kachel${k.alarm ? ' kachel-alarm' : ''}">
+${kopfzeile(MINI.wellen, k.fluss)}
+<div class="pegel-inhalt">${roehre(p)}
+<div>
+<div class="pegel-wert">${esc(p.wert)}<span class="einheit"> cm</span></div>
+<div class="pegel-trend">${esc(p.trend.pfeil)} ${esc(p.trend.text)}</div>
+${stufenPille(p)}
+<div class="k-klein">${p.standText ? esc(p.standText) : p.ersatz ? `Pegel ${esc(p.name)}` : `Linie: ${esc(p.grenzeName)}`}</div>
+</div></div>
+</div>`;
+}
+
+function windSolarKachel(k) {
+  const w = k.wind, s = k.solar;
+  return `<div class="karte kachel">
+${kopfzeile(MINI.wind, 'Wind & Solar')}
+<div class="k-wert-zeile k-baseline"><div class="k-wert">${esc(fmtZahl(w.jetzt))}</div><div class="k-einheit">km/h Böen</div></div>
+<div class="k-titel ${w.ausblick.wert >= SCHWELLE.boeenGelb ? 'ton-hi' : 'muted'}">${esc(w.ausblick.text)}</div>
+<div class="k-fuss-block">
+<div class="k-fuss-zeile">${MINI.sonneKlein}<span>Solar: ${esc(s.kurz)}</span></div>
+<div class="balken"><div style="width:${Math.round(s.anteil * 100)}%"></div></div>
+</div>
+</div>`;
+}
+
+function solarKachel(k) {
+  const s = k.solar, w = k.wind;
+  return `<div class="karte kachel">
+${kopfzeile(MINI.solar, 'Solaranlage')}
+<div class="k-wert-zeile"><div class="k-wert k-wert-48">${esc(s.kurz[0].toUpperCase() + s.kurz.slice(1))}</div></div>
+<div class="k-titel ton-${s.ton}">${esc(s.text)}</div>
+<div class="k-unter">Ertrag heute, grob geschätzt</div>
+<div class="balken"><div style="width:${Math.round(s.anteil * 100)}%"></div></div>
+<div class="k-unter k-unten">Wind ${esc(fmtZahl(w.jetzt))} km/h · ${w.jetzt >= SCHWELLE.boeenGelb ? 'stürmisch' : w.jetzt >= 30 ? 'windig' : 'ruhig'}</div>
+</div>`;
+}
+
+function windKachel(k) {
+  const w = k.wind;
+  return `<div class="karte kachel">
+${kopfzeile(MINI.wind, 'Wind')}
+<div class="k-wert-zeile k-baseline"><div class="k-wert">${esc(fmtZahl(w.jetzt))}</div><div class="k-einheit">km/h Böen</div></div>
+<div class="k-titel ${w.ausblick.wert >= SCHWELLE.boeenGelb ? 'ton-hi' : 'muted'}">${esc(w.ausblick.text)}</div>
+<div class="k-unter k-unten">aus ${esc(w.richtung)}</div>
+</div>`;
+}
+
+function strassenKachel(k) {
+  return `<div class="karte kachel">
+${kopfzeile(MINI.strasse, 'Straße')}
+<div class="k-wert-zeile">${k.ton === 'green' ? MINI.thermo(54) : MINI.schneeflocke(54)}<div class="k-wert k-wert-48 ton-${k.ton}">${esc(k.wert)}</div></div>
+<div class="k-titel">${esc(k.unter)}</div>
+<div class="k-unter">Boden ${k.boden != null ? esc(fmtZahl(k.boden)) : '–'} °C</div>
+<div class="k-unten k-rat ton-${k.ton === 'green' ? 'green' : 'warnhell'}">${esc(k.rat)}</div>
+</div>`;
+}
+
+function sturmKachel(k) {
+  const max = Math.max(...k.boeen.map((b) => b.wert), 1);
+  const spitze = k.boeen.reduce((a, b) => (b.wert > a.wert ? b : a), k.boeen[0]);
+  return `<div class="karte kachel alarm" style="grid-column: span 2">
+<div class="k-kopf alarm-kopf">${MINI.warn('s-alarm', 34)}<span>Sturm</span></div>
+<div class="alarm-inhalt">
+<div class="alarm-zahl"><div class="gross">${esc(fmtZahl(k.max))}</div><div class="alarm-einheit">km/h Böen</div></div>
+<div class="balken-diagramm" role="img" aria-label="Böen der nächsten Stunden, am stärksten um ${spitze.stunde} Uhr">
+<div class="saeulen">${k.boeen.map((b) => `<div style="height:${Math.max(6, Math.round((b.wert / max) * 100))}%" class="${b.wert >= SCHWELLE.sturmBoeen ? 'rot' : 'gelb'}"></div>`).join('')}</div>
+<div class="stunden">${k.boeen.map((b) => `<span>${b.stunde}</span>`).join('')}</div>
+</div></div>
+<div class="k-fuss-zeile alarm-rat">${MINI.haken}<span>Gartenmöbel und Tonnen sichern</span></div>
+</div>`;
+}
+
+function flutKachel(k) {
+  const p = k.pegel;
+  const serie = p.serie || [];
+  let linie = '';
+  if (serie.length > 1) {
+    const werte = serie.map((s) => s[1]);
+    const grenzen = [p.grenze].filter(Boolean);
+    const hi = Math.max(...werte, ...grenzen) * 1.05, lo = Math.min(...werte) * 0.95;
+    const W = 420, H = 150;
+    const xy = (i, v) => [(i / (werte.length - 1)) * W, H - ((v - lo) / (hi - lo)) * H];
+    linie = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Pegel der letzten 7 Tage">
+${grenzen.map((g) => `<line x1="0" x2="${W}" y1="${xy(0, g)[1].toFixed(1)}" y2="${xy(0, g)[1].toFixed(1)}" class="s-grenze" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')}
+<path d="M${werte.map((v, i) => xy(i, v).map((n) => n.toFixed(1)).join(' ')).join(' L')}" fill="none" class="s-lo" stroke-width="4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  return `<div class="karte kachel alarm" style="grid-column: span 2">
+<div class="k-kopf alarm-kopf">${MINI.warn('s-alarm', 34)}<span>Erft · ${esc(p.stufenText)}</span></div>
+<div class="alarm-inhalt">
+<div class="alarm-zahl"><div class="gross">${esc(p.wert)}<span class="einheit"> cm</span></div><div class="alarm-einheit">${esc(p.trend.pfeil)} ${esc(p.trend.text)}</div></div>
+<div class="flut-verlauf">${linie}<div class="k-klein">7 Tage · Linie: ${esc(p.grenzeName)} 1</div></div>
+</div>
+<div class="k-fuss-zeile alarm-rat">${MINI.haken}<span>Keller und Garten im Blick behalten</span></div>
+</div>`;
+}

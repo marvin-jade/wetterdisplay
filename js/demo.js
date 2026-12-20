@@ -1,0 +1,168 @@
+// Demo-Daten für die vier abgestimmten Entwürfe (und Nacht/Hochwasser).
+// Aufruf: index.html?demo=winter | sommer | sturm | idar | nacht | flut
+// Die Werte sind Beispielwerte wie in den Entwürfen, keine echten Daten.
+
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isoH = (d) => `${iso(d)}T${pad(d.getHours())}:00`;
+
+function tag(max, min, code, regen = 0, extra = {}) {
+  return { max, min, code, regen, schnee: 0, boe: 30, uv: 1, et0: 0.4, rad: 2.5, ...extra };
+}
+
+function wetterDaten(s) {
+  const heute = new Date(s.jetzt); heute.setHours(0, 0, 0, 0);
+  const start = new Date(heute); start.setDate(start.getDate() - 7);
+  const tage = [...s.vergangen, ...s.tage, ...s.tage.slice(-2)];
+  const daily = {
+    time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_sum: [], snowfall_sum: [],
+    wind_gusts_10m_max: [], wind_direction_10m_dominant: [], sunrise: [], sunset: [], daylight_duration: [], uv_index_max: [],
+    et0_fao_evapotranspiration: [], shortwave_radiation_sum: [],
+  };
+  const hourly = {
+    time: [], temperature_2m: [], precipitation: [], precipitation_probability: [], snowfall: [], weather_code: [],
+    wind_gusts_10m: [], surface_pressure: [], soil_temperature_0cm: [], soil_temperature_6cm: [], uv_index: [],
+  };
+  tage.forEach((t, i) => {
+    const d = new Date(start); d.setDate(d.getDate() + i);
+    const [auf, unter] = s.sonne;
+    daily.time.push(iso(d));
+    daily.weather_code.push(t.code);
+    daily.temperature_2m_max.push(t.max);
+    daily.temperature_2m_min.push(t.min);
+    daily.precipitation_sum.push(t.regen);
+    daily.snowfall_sum.push(t.schnee);
+    daily.wind_gusts_10m_max.push(t.boe);
+    daily.wind_direction_10m_dominant.push(225);
+    daily.sunrise.push(`${iso(d)}T${auf}`);
+    daily.sunset.push(`${iso(d)}T${unter}`);
+    daily.daylight_duration.push(0);
+    daily.uv_index_max.push(t.uv);
+    daily.et0_fao_evapotranspiration.push(t.et0);
+    daily.shortwave_radiation_sum.push(t.rad);
+    const istHeute = i === 7;
+    for (let h = 0; h < 24; h++) {
+      const z = new Date(d); z.setHours(h);
+      // Temperaturgang: Tiefstwert um 6 Uhr, Höchstwert um 15 Uhr
+      const f = h < 6 ? (6 - h) / 15 : h <= 15 ? (h - 6) / 9 : 1 - (h - 15) / 15;
+      const temp = t.min + (t.max - t.min) * (0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, f))));
+      const regenStd = istHeute && s.regenStunden ? s.regenStunden : [8, 18];
+      const nass = t.regen > 0 && h >= regenStd[0] && h < regenStd[1];
+      hourly.time.push(isoH(z));
+      hourly.temperature_2m.push(Math.round(temp * 10) / 10);
+      hourly.precipitation.push(nass ? Math.round((t.regen / (regenStd[1] - regenStd[0])) * 10) / 10 || 0.1 : 0);
+      hourly.precipitation_probability.push(nass ? 80 : 10);
+      hourly.snowfall.push(nass && t.schnee > 0 ? 0.5 : 0);
+      hourly.weather_code.push(nass ? t.code : Math.min(t.code, 3));
+      const boe = istHeute && s.boeenHeute?.[h] != null ? s.boeenHeute[h] : Math.round(t.boe * (0.55 + 0.45 * Math.sin(Math.PI * Math.max(0, h - 4) / 20)));
+      hourly.wind_gusts_10m.push(boe);
+      hourly.surface_pressure.push(1012 - (istHeute && s.druckFall ? Math.max(0, h - 8) * 1.4 : 0));
+      const bodenNacht = s.bodenNacht ?? -2;
+      hourly.soil_temperature_0cm.push(Math.round((h >= 20 || h < 8 ? Math.min(temp, temp + bodenNacht) : temp + 1) * 10) / 10);
+      hourly.soil_temperature_6cm.push(s.boden6 ?? Math.round(temp));
+      hourly.uv_index.push(h > 7 && h < 19 ? t.uv * Math.sin(Math.PI * (h - 7) / 12) : 0);
+    }
+  });
+  const a = s.aktuell;
+  return {
+    current: {
+      time: isoH(new Date(s.jetzt)), temperature_2m: a.temp, apparent_temperature: a.gefuehlt, weather_code: a.code, is_day: 1,
+      precipitation: a.regen ?? 0, snowfall: a.schnee ?? 0, wind_speed_10m: Math.round(a.boe * 0.6), wind_gusts_10m: a.boe,
+      wind_direction_10m: a.richtung ?? 225, surface_pressure: 1008,
+    },
+    hourly, daily,
+  };
+}
+
+function pegelSerie(jetzt, wert, start) {
+  const serie = [];
+  for (let i = 168; i >= 0; i--) {
+    const t = new Date(jetzt.getTime() - i * 3600e3);
+    t.setMinutes(0, 0, 0);
+    serie.push([t.toISOString(), Math.round(start + (wert - start) * Math.pow((168 - i) / 168, 2))]);
+  }
+  return serie;
+}
+
+function pegel(jetzt, erft, erftStart, nahe = 118) {
+  return {
+    updated: jetzt.toISOString(),
+    erft: [{
+      id: '2747900000200', name: 'Neubrück', value: erft, time: jetzt.toISOString(), info: [145, 155, 180], remark: '', stuck: false,
+      series: pegelSerie(jetzt, erft, erftStart),
+    }],
+    nahe: { id: '25400258', name: 'Oberstein 2', value: nahe, time: jetzt.toISOString(), mh: [160], series: pegelSerie(jetzt, nahe, nahe) },
+  };
+}
+
+const warn = (event, severity, onset, expires, description = '') => ({ event, headline: '', description, severity, onset: onset.toISOString(), expires: expires.toISOString() });
+const um = (basis, tagPlus, stunde) => { const d = new Date(basis); d.setDate(d.getDate() + tagPlus); d.setHours(stunde, 0, 0, 0); return d; };
+
+const WINTER_VERGANGEN = Array.from({ length: 7 }, () => tag(6, 1, 61, 3, { et0: 0.3 }));
+
+export function demoDaten(name) {
+  const szenarien = {
+    winter: () => {
+      const jetzt = new Date(2026, 11, 19, 14, 30);
+      const s = {
+        jetzt, sonne: ['08:33', '16:29'], regenStunden: [9, 17], bodenNacht: -6,
+        vergangen: WINTER_VERGANGEN,
+        tage: [tag(6, 2, 61, 3, { boe: 45 }), tag(8, 4, 63, 6, { boe: 70 }), tag(5, 1, 3, 1), tag(4, -2, 2, 0), tag(3, -3, 0, 0)],
+        aktuell: { temp: 4, gefuehlt: 1, code: 61, regen: 0.4, boe: 42 },
+      };
+      const idar = { ...s, sonne: ['08:22', '16:34'], tage: [tag(3, -1, 61, 4, { boe: 40 }), tag(5, 1, 63, 8, { boe: 75 }), tag(1, -3, 73, 0, { schnee: 3 }), tag(0, -5, 2), tag(-1, -6, 0)], aktuell: { temp: 2, gefuehlt: -2, code: 61, regen: 0.3, boe: 35 } };
+      return {
+        jetzt, wetter: wetterDaten(s), wetterIdar: wetterDaten(idar),
+        warnungen: [warn('STURMBÖEN', 'moderate', um(jetzt, 1, 12), um(jetzt, 1, 20), 'Es treten Sturmböen mit Geschwindigkeiten um 70 km/h auf.')],
+        warnungenIdar: [warn('GLÄTTE', 'minor', um(jetzt, 0, 18), um(jetzt, 1, 10))],
+        pegel: pegel(jetzt, 142, 120), normal: new Array(366).fill(2),
+      };
+    },
+    sommer: () => {
+      const jetzt = new Date(2026, 6, 18, 14, 30);
+      const s = {
+        jetzt, sonne: ['05:39', '21:41'], boden6: 21,
+        vergangen: Array.from({ length: 7 }, () => tag(27, 15, 0, 0, { et0: 4.6, uv: 7, rad: 26 })),
+        tage: [tag(28, 15, 0, 0, { uv: 7, rad: 27, et0: 5 }), tag(31, 17, 0, 0, { uv: 8, rad: 27 }), tag(24, 16, 95, 8, { boe: 55 }), tag(22, 14, 2, 2), tag(25, 13, 0, 0)],
+        aktuell: { temp: 26, gefuehlt: 27, code: 0, boe: 15 },
+      };
+      return {
+        jetzt, wetter: wetterDaten(s), wetterIdar: wetterDaten({ ...s, aktuell: { ...s.aktuell, temp: 24 } }),
+        warnungen: [], warnungenIdar: [],
+        pegel: pegel(jetzt, 86, 92), normal: new Array(366).fill(19),
+        pollen: { hourly: { grass_pollen: [10, 40, 95, 60], birch_pollen: [0, 1], alder_pollen: [0], mugwort_pollen: [2], ragweed_pollen: [0] } },
+      };
+    },
+    sturm: () => {
+      const jetzt = new Date(2026, 11, 20, 16, 10);
+      const boeen = []; [53, 65, 78, 85, 82, 68, 56, 44].forEach((v, i) => { boeen[15 + i] = v; }); boeen[16] = 65;
+      const s = {
+        jetzt, sonne: ['08:34', '16:30'], regenStunden: [11, 20], druckFall: true, boeenHeute: boeen,
+        vergangen: WINTER_VERGANGEN,
+        tage: [tag(9, 4, 63, 12, { boe: 85 }), tag(5, 1, 3, 1), tag(4, -2, 2), tag(3, -3, 0), tag(4, 0, 3)],
+        aktuell: { temp: 8, gefuehlt: 3, code: 63, regen: 1.2, boe: 65 },
+      };
+      return {
+        jetzt, wetter: wetterDaten(s), wetterIdar: wetterDaten({ ...s, aktuell: { ...s.aktuell, temp: 5 } }),
+        warnungen: [warn('STURMBÖEN', 'severe', um(jetzt, 0, 12), um(jetzt, 0, 22), 'Es treten Sturmböen mit Geschwindigkeiten bis 85 km/h auf.')],
+        warnungenIdar: [],
+        pegel: pegel(jetzt, 151, 110), normal: new Array(366).fill(3),
+      };
+    },
+  };
+  szenarien.idar = () => ({ ...szenarien.winter(), ansicht: 'idar' });
+  szenarien.nacht = () => {
+    const d = szenarien.winter();
+    d.jetzt = new Date(2026, 11, 19, 20, 45);
+    d.warnungen = [];
+    return d;
+  };
+  szenarien.flut = () => {
+    const d = szenarien.winter();
+    d.warnungen = [];
+    d.pegel = pegel(d.jetzt, 158, 90);
+    return d;
+  };
+  const f = szenarien[name] || szenarien.winter;
+  return f();
+}

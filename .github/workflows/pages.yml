@@ -1,0 +1,74 @@
+# Baut die Seite und veröffentlicht sie auf GitHub Pages.
+# Alle 15 Minuten holt das Skript dabei die aktuellen Pegelstände (Erft, Nahe),
+# weil die Pegelportale keine direkten Abrufe aus dem Browser erlauben.
+
+name: Seite und Pegeldaten
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write # nur für den Keepalive-Commit (siehe unten)
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Letzte Pegelwerte von der Seite holen (Ersatz bei Ausfall)
+        continue-on-error: true
+        run: curl -fsS "${{ steps.pages.outputs.base_url }}/data/pegel.json" -o data/pegel.json
+
+      - name: Pegeldaten holen
+        continue-on-error: true
+        run: node scripts/fetch-pegel.mjs data/pegel.json
+
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p _site
+          cp -r index.html css js data _site/
+          # Die Seite lädt sich neu, sobald sich diese Version ändert (nur bei Code-Änderungen)
+          echo "{\"version\":\"${GITHUB_SHA}\"}" > _site/version.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      # GitHub schaltet zeitgesteuerte Workflows in öffentlichen Repositories ab,
+      # wenn 60 Tage lang nichts passiert. Ein kleiner Commit alle 50 Tage verhindert das.
+      - name: Keepalive
+        run: |
+          letzter=$(git log -1 --format=%ct)
+          jetzt=$(date +%s)
+          if [ $(( (jetzt - letzter) / 86400 )) -ge 50 ]; then
+            date -u +%Y-%m-%dT%H:%MZ > .github/keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "Keepalive für den Zeitplan"
+            git push
+          fi
