@@ -47,7 +47,12 @@ jobs:
       - name: Seite zusammenstellen
         run: |
           mkdir -p _site
-          cp -r index.html css js data _site/
+          cp -r index.html css data _site/
+          # JS in einen Ordner mit Versionsnummer, damit das Tablet nach einem Update
+          # keine alten Dateien aus dem Browser-Cache nimmt
+          V=${GITHUB_SHA::8}
+          cp -r js "_site/js-$V"
+          sed -i "s#js/app.js#js-$V/app.js#; s#css/style.css#css/style.css?v=$V#" _site/index.html
           # Die Seite lädt sich neu, sobald sich diese Version ändert (nur bei Code-Änderungen)
           echo "{\"version\":\"${GITHUB_SHA}\"}" > _site/version.json
 
