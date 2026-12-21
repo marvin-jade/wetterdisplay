@@ -135,7 +135,7 @@ Mit Fully PLUS liest die Seite zwei Ordner auf dem Tablet (`js/ordner.js`, `FOTO
   wechseln stündlich. Sie gehen den über `?fotos` gespeicherten vor.
 - `Pictures/Wetterdisplay/Nachmittag/`: Fotomodus. Einmal auf die 5-Tage-Kurve tippen, dann laufen
   an ihrer Stelle die Fotos (jede Minute das nächste, bei jedem Öffnen ein neues). Tippen aufs Foto
-  schaltet zurück.
+  schaltet zurück. Der Knopf unten rechts im Foto zeigt die Fotos im Vollbild; Tippen irgendwo führt zurück zur Wetteransicht.
 
 Nötig in Fully: „Enable JavaScript Interface (PLUS)“ (Ordner auflisten mit `fully.getFileList`) und
 „Localhost File Access (PLUS)“ (Bilder über `https://localhost/…`). Fully warnt, dass dann jede

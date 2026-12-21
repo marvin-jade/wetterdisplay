@@ -35,7 +35,8 @@ ${flocke(470, 112, 2.2, 10)}${flocke(1240, 300, 3, 25)}${flocke(30, 760, 3.4, 5)
   return '';
 }
 
-export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false }) {
+export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false }) {
+  if (vollbild && nachmittagsFoto && !m.leer) return vollbildSeite(m, nachmittagsFoto);
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
   }
@@ -131,7 +132,19 @@ function rueckwaerts(punkte) {
 }
 
 // Foto aus dem Tablet-Ordner, gleiche Größe wie die 5-Tage-Kurve. Tippen schaltet um.
-const fotoKachel = (url) => `<div class="karte foto-tage" data-aktion="tage"><img src="${esc(url)}" alt=""></div>`;
+const VOLLBILD_ICON = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const fotoKachel = (url) => `<div class="karte foto-tage" data-aktion="tage"><img src="${esc(url)}" alt="">
+<button class="vollbild-knopf" data-aktion="vollbild" aria-label="Foto im Vollbild">${VOLLBILD_ICON}</button></div>`;
+
+// Fotos bildschirmfüllend. Tippen irgendwo führt zurück zur Wetteransicht.
+function vollbildSeite(m, url) {
+  const j = m.jetzt;
+  return `<div class="screen thema-nacht vollbild" data-aktion="wetter">
+<img class="vb-hinten" src="${esc(url)}" alt=""><img class="vb-foto" src="${esc(url)}" alt="">
+<div class="vb-leiste">${wetterSymbol(j.art, 44)}<span class="vb-temp">${esc(j.temp)}</span><span id="uhr" class="vb-uhr"></span></div>
+<div class="vb-zurueck">${MINI.chevron.replace('d="M9 6l6 6-6 6"', 'd="M15 6l-6 6 6 6"')}<span>Zurück zum Wetter</span></div>
+</div>`;
+}
 
 function tageKachel(tage, antippbar = false) {
   const xs = tage.map((_, i) => 70 + 148 * i);

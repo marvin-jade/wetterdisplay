@@ -18,7 +18,7 @@ const zustand = {
   demoJetzt: null,
   fotos: {},
   ordner: { gesicht: {}, nachmittag: [] },
-  fotoModus: false, fotoNr: -1, fotoSeit: 0,
+  fotoModus: false, fotoNr: -1, fotoSeit: 0, vollbild: false,
 };
 
 const buehne = document.getElementById('buehne');
@@ -80,7 +80,7 @@ function zeichnen() {
   if (spruchTest && SPRUECHE[spruchTest] && m.jetzt) m.jetzt.spruch = { bild: spruchTest, text: SPRUECHE[spruchTest] };
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
-  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m) });
+  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m), vollbild: zustand.vollbild });
   if (html !== letztesHtml) {
     morph(buehne, html);
     letztesHtml = html;
@@ -111,6 +111,11 @@ buehne.addEventListener('click', (e) => {
     zustand.fotoSeit = Date.now();
   } else if (knopf.dataset.aktion === 'tage') {
     zustand.fotoModus = false;
+  } else if (knopf.dataset.aktion === 'vollbild') {
+    zustand.vollbild = true;
+  } else if (knopf.dataset.aktion === 'wetter') {
+    // aus dem Vollbild zurück: Wetteransicht, Foto bleibt in der Kachel
+    zustand.vollbild = false;
   } else if (knopf.dataset.aktion === 'idar') {
     zustand.ansicht = 'idar';
     zustand.idarBis = Date.now() + INTERVALL.idarZurueck;
