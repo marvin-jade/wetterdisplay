@@ -23,7 +23,7 @@ export const ORTE = {
 };
 
 // Papas Gruß an Weiberfastnacht, Rosenmontag und am 11.11.
-export const KARNEVAL_RUF = 'Alaaf!';
+export const KARNEVAL_RUF = 'Helau!';
 
 // Fotos aus Ordnern auf dem Tablet (nur Fully Kiosk PLUS, siehe js/ordner.js)
 export const FOTO_ORDNER = {
