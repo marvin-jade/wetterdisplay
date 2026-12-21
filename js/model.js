@@ -1,7 +1,7 @@
 // Aus den Rohdaten wird ein „Anzeige-Modell“: welche Texte, Zahlen,
 // Symbole, welches Design. Keine DOM-Zugriffe hier.
 
-import { SCHWELLE, JAHRESZEIT, INTERVALL, RHEIN } from './config.js';
+import { SCHWELLE, JAHRESZEIT, INTERVALL, RHEIN, KARNEVAL_RUF } from './config.js';
 import { tagIndex } from './data.js';
 
 const WOCHENTAG_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -151,6 +151,30 @@ function pollenHinweis(pollen) {
   }
   if (!best || best.stufe < 2) return null;
   return { icon: 'pollen', ton: 'green', text: `${best.name}: ${best.stufe === 3 ? 'stark' : 'mäßig'}` };
+}
+
+// ---------- Feiertagsgrüße ----------
+
+// Ostersonntag (Gaußsche Osterformel, Variante nach Meeus/Jones/Butcher)
+export function ostersonntag(jahr) {
+  const a = jahr % 19, b = Math.floor(jahr / 100), c = jahr % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const monat = Math.floor((h + l - 7 * m + 114) / 31), tag = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(jahr, monat - 1, tag);
+}
+
+export function festtag(jetzt) {
+  const md = `${jetzt.getMonth() + 1}-${jetzt.getDate()}`;
+  if (['12-24', '12-25', '12-26'].includes(md)) return { art: 'weihnachten', text: 'Frohe Weihnachten!' };
+  if (md === '12-31') return { art: 'silvester', text: 'Guten Rutsch!' };
+  if (md === '1-1') return { art: 'silvester', text: 'Frohes neues Jahr!' };
+  if (md === '11-11') return { art: 'karneval', text: KARNEVAL_RUF };
+  const ostern = ostersonntag(jetzt.getFullYear());
+  const tage = Math.round((new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()) - ostern) / 86400000);
+  if (tage === -52 || tage === -48) return { art: 'karneval', text: KARNEVAL_RUF }; // Weiberfastnacht, Rosenmontag
+  if (tage === 0 || tage === 1) return { art: 'ostern', text: 'Frohe Ostern!' };
+  return null;
 }
 
 // ---------- Kleine Kachel unter dem Garten ----------
@@ -365,12 +389,15 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
   const hellMin = Math.round((sonnenuntergang - sonnenaufgang) / 60000);
   const restMin = (sonnenuntergang - jetzt) / 60000;
   let bogenMitte;
-  if (istTag && restMin <= 45) bogenMitte = 'gleich dunkel';
+  const abendglut = istTag && restMin > 0 && restMin <= 30;
+  if (abendglut) bogenMitte = `Untergang in ${Math.max(1, Math.round(restMin))} Min.`;
+  else if (istTag && restMin <= 45) bogenMitte = 'gleich dunkel';
   else if (!istTag && jetzt < sonnenaufgang && (sonnenaufgang - jetzt) / 60000 <= 60) bogenMitte = 'gleich hell';
   else bogenMitte = `${Math.floor(hellMin / 60)} Std. ${hellMin % 60} Min. hell`;
   const sonne = {
     auf: fmtUhr(sonnenaufgang), unter: fmtUhr(sonnenuntergang), mitte: bogenMitte,
     anteil: istTag ? (jetzt - sonnenaufgang) / (sonnenuntergang - sonnenaufgang) : null,
+    abendglut,
   };
 
   // 5 Tage
@@ -458,6 +485,9 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     blase = (sommer || jahreszeit === 'fruehling') && temp >= 15 ? 'Ab in den Garten!' : jahreszeit === 'herbst' ? 'Schöner Herbsttag!' : 'Herrliches Wetter!';
   } else if (!istTag) { stimmung = 'heiter'; blase = jetzt.getHours() >= 18 ? 'Schönen Abend!' : 'Guten Morgen!'; }
   else { stimmung = 'heiter'; blase = 'Bleibt trocken heute.'; }
+  // Feiertagsgruß – nicht bei Sturm- oder Hochwasser-Alarm
+  const fest = !windAlarm && !flutAlarm ? festtag(jetzt) : null;
+  if (fest) blase = fest.text;
 
   return {
     ort, thema, sommer, jahreszeit,
@@ -465,7 +495,7 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     datum: fmtDatum(jetzt),
     uhr: fmtUhr(jetzt),
     stand: wRes.alt ? `Stand ${fmtUhr(new Date(wRes.t))}` : null,
-    papa: { stimmung, blase },
+    papa: { stimmung, blase, fest: fest?.art || null },
     warnung,
     jetzt: {
       art, temp: fmtTemp(cur.temperature_2m), text,

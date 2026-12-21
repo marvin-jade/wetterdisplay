@@ -15,6 +15,13 @@ function kinderAbgleichen(alt, neu) {
     const nk = n[i], ak = a[i];
     if (!ak) { alt.appendChild(nk); continue; }
     if (!gleicheArt(ak, nk)) { alt.replaceChild(nk, ak); continue; }
+    // Anderer Inhalt an derselben Stelle (Kachelwechsel, neues Foto, Idar):
+    // ersetzen und sanft einblenden
+    if (nk.nodeType === Node.ELEMENT_NODE && nk.getAttribute('data-k') !== ak.getAttribute('data-k')) {
+      if (ak.hasAttribute('data-k')) nk.classList.add('einblenden');
+      alt.replaceChild(nk, ak);
+      continue;
+    }
     if (nk.nodeType === Node.TEXT_NODE || nk.nodeType === Node.COMMENT_NODE) {
       if (ak.nodeValue !== nk.nodeValue) ak.nodeValue = nk.nodeValue;
       continue;

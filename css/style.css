@@ -375,3 +375,23 @@ button { font: inherit; color: inherit; cursor: none; }
 .z-wert small { font-size: 16px; font-weight: 700; }
 .z-rechts { margin-left: auto; text-align: right; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .z-unten { color: var(--muted); font-weight: 500; }
+
+/* Feiertagsdeko in der Sprechblase */
+.blase .fest-deko { vertical-align: -6px; margin-right: 8px; }
+
+/* Sonnenuntergang: Sonne glüht wärmer */
+.abendglut .c-sun { fill: #FF8A3D; }
+.abendglut .s-sunarc { stroke: #FF8A3D; }
+.abendglut .dc-glow { animation-duration: 4s; }
+.abendglut .bogen-zeiten .muted { color: #FFB27A; font-weight: 700; }
+
+/* Sanftes Einblenden bei Kachel-, Foto- und Ansichtswechsel */
+.einblenden { animation: dcEin 0.9s ease-out both; }
+@keyframes dcEin { from { opacity: 0; } }
+
+/* Schnee rieselt (Winter), Sterne funkeln (nachts) */
+.jz-winter .deko .fall { opacity: 0.14; animation-name: dcFallSanft; }
+.thema-hell.jz-winter .deko .fall { opacity: 0.45; }
+.deko .stern { position: absolute; border-radius: 50%; background: #fff; animation: dcFunkeln 5s ease-in-out infinite; }
+@keyframes dcFunkeln { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .einblenden, .deko .fall, .deko .stern { animation: none; } }

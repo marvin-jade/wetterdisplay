@@ -22,6 +22,9 @@ export const ORTE = {
   },
 };
 
+// Papas Gruß an Weiberfastnacht, Rosenmontag und am 11.11.
+export const KARNEVAL_RUF = 'Alaaf!';
+
 // Fotos aus Ordnern auf dem Tablet (nur Fully Kiosk PLUS, siehe js/ordner.js)
 export const FOTO_ORDNER = {
   basis: '/storage/emulated/0/Pictures/Wetterdisplay',

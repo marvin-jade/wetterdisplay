@@ -2,7 +2,7 @@
 
 import { INTERVALL, FOTO_ORDNER } from './config.js';
 import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, holeRadar, holeRhein, holeAbfall, ausCache } from './data.js';
-import { baueModell, pillenModell, fmtUhr, SPRUECHE } from './model.js';
+import { baueModell, pillenModell, fmtUhr, SPRUECHE, festtag } from './model.js';
 import { renderSeite } from './render.js';
 import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
 import { morph } from './morph.js';
@@ -69,6 +69,29 @@ async function ordnerEinlesen() {
   zeichnen();
 }
 
+// Ändert sich die große Temperatur, läuft die Zahl in ca. 1 s vom alten zum neuen Wert
+let letzteTemp = null;
+const tempWert = (s) => { const z = Number(String(s).replace('−', '-').replace('°', '')); return Number.isFinite(z) ? z : null; };
+function temperaturLaufen() {
+  const el = buehne.querySelector('.temp-gross');
+  const ziel = el ? tempWert(el.textContent) : null;
+  const start = letzteTemp;
+  letzteTemp = ziel;
+  if (start == null || ziel == null || start === ziel || Math.abs(ziel - start) > 40) return;
+  const t0 = performance.now(), dauer = 1000, endText = el.textContent;
+  const schritt = (t) => {
+    if (el.textContent !== `${zeige}`) return; // inzwischen neu gezeichnet
+    const f = Math.min(1, (t - t0) / dauer);
+    const n = Math.round(start + (ziel - start) * (1 - Math.pow(1 - f, 3)));
+    zeige = f < 1 ? `${n}°`.replace('-', '−') : endText;
+    el.textContent = zeige;
+    if (f < 1) requestAnimationFrame(schritt);
+  };
+  let zeige = `${start}°`.replace('-', '−');
+  el.textContent = zeige;
+  requestAnimationFrame(schritt);
+}
+
 function zeichnen() {
   const t = jetzt();
   if (zustand.ansicht === 'idar' && !zustand.demoJetzt && Date.now() > zustand.idarBis) zustand.ansicht = 'kapellen';
@@ -78,12 +101,16 @@ function zeichnen() {
   // Nur im Demo-Modus: ?spruch=<name> zeigt einen bestimmten Spruch
   const spruchTest = demoName && params.get('spruch');
   if (spruchTest && SPRUECHE[spruchTest] && m.jetzt) m.jetzt.spruch = { bild: spruchTest, text: SPRUECHE[spruchTest] };
+  // Nur im Demo-Modus: ?fest=<datum> zeigt den Feiertagsgruß dieses Tages, z. B. ?fest=2026-12-24
+  const festTest = demoName && params.get('fest') && festtag(new Date(`${params.get('fest')}T12:00`));
+  if (festTest && m.papa) Object.assign(m.papa, { blase: festTest.text, fest: festTest.art });
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
   const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m), vollbild: zustand.vollbild });
   if (html !== letztesHtml) {
     morph(buehne, html);
     letztesHtml = html;
+    temperaturLaufen();
   }
   const uhr = document.getElementById('uhr');
   if (uhr) uhr.textContent = fmtUhr(t);
@@ -168,7 +195,8 @@ function startDemo() {
     const d = demoDaten(demoName);
     const huelle = (data) => ({ data, t: d.jetzt.getTime(), alt: false });
     Object.assign(zustand, {
-      demoJetzt: d.jetzt,
+      // Nur im Demo-Modus: ?zeit=16:10 stellt die Uhrzeit des Demo-Tages um
+      demoJetzt: params.get('zeit') ? new Date(d.jetzt.getFullYear(), d.jetzt.getMonth(), d.jetzt.getDate(), ...params.get('zeit').split(':').map(Number)) : d.jetzt,
       ansicht: d.ansicht || 'kapellen',
       wetter: huelle(d.wetter), wetterIdar: huelle(d.wetterIdar),
       warnungen: huelle(d.warnungen), warnungenIdar: huelle(d.warnungenIdar),

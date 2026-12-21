@@ -28,20 +28,41 @@ function deko(jz) {
     }).join('')}</div>`;
   }
   if (jz === 'winter') {
-    const flocke = (x, y, g, r) => `<g transform="translate(${x} ${y}) scale(${g}) rotate(${r})" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" fill="none"><path d="M0-10v20M-8.7-5l17.4 10M-8.7 5L8.7-5M-2.5-7.5L0-5l2.5-2.5M-2.5 7.5L0 5l2.5 2.5"/></g>`;
-    return `<svg class="deko-statisch" width="1280" height="800" viewBox="0 0 1280 800" aria-hidden="true">
-${flocke(470, 112, 2.2, 10)}${flocke(1240, 300, 3, 25)}${flocke(30, 760, 3.4, 5)}${flocke(700, 790, 2.6, 40)}${flocke(1150, 780, 1.8, 15)}${flocke(460, 470, 1.6, 30)}</svg>`;
+    // Schneeflocken rieseln ganz langsam
+    const flocke = '<g transform="translate(12 12)" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" fill="none"><path d="M0-10v20M-8.7-5l17.4 10M-8.7 5L8.7-5M-2.5-7.5L0-5l2.5-2.5M-2.5 7.5L0 5l2.5 2.5"/></g>';
+    return `<div class="deko" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => {
+      const x = Math.round(zufall(i + 7) * 1240), gr = 22 + Math.round(zufall(i + 57) * 26);
+      const dauer = 34 + Math.round(zufall(i + 107) * 20), verz = -Math.round(zufall(i + 157) * dauer);
+      return `<svg class="fall" style="left:${x}px;animation-duration:${dauer}s;animation-delay:${verz}s" width="${gr}" height="${gr}" viewBox="-1 -1 26 26">${flocke}</svg>`;
+    }).join('')}</div>`;
   }
   return '';
 }
+
+// Nachts funkeln ein paar Sterne im oberen Bereich
+function sterne() {
+  return `<div class="deko" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => {
+    const x = Math.round(zufall(i + 300) * 1260), y = Math.round(zufall(i + 350) * 300);
+    const gr = 2 + Math.round(zufall(i + 400) * 2), verz = -(zufall(i + 450) * 5).toFixed(1);
+    return `<i class="stern" style="left:${x}px;top:${y}px;width:${gr}px;height:${gr}px;animation-delay:${verz}s"></i>`;
+  }).join('')}</div>`;
+}
+
+// Kleine Deko in Papas Sprechblase an Feiertagen
+const FEST_DEKO = {
+  weihnachten: '<svg class="fest-deko dc-bob" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.2 2.6 2.8.2-2.1 1.9.7 2.8L12 8l-2.6 1.5.7-2.8L8 4.8l2.8-.2z" fill="#F5B82E"/><path d="M12 7l-4 5h2l-4 5h4l-3 3h10l-3-3h4l-4-5h2z" fill="#2F9E5B"/><rect x="11" y="20" width="2" height="2.5" fill="#8B5A2B"/><circle cx="10" cy="14" r="1" fill="#E5484D"/><circle cx="14" cy="17" r="1" fill="#F5B82E"/></svg>',
+  silvester: '<svg class="fest-deko dc-pulse" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" stroke="#F5B82E"/><circle cx="12" cy="12" r="2" fill="#E5484D" stroke="none"/></svg>',
+  karneval: '<svg class="fest-deko dc-bob" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20L12 3l9 17z" fill="#E5484D"/><path d="M7.5 11.5h9M5.5 15.5h13" stroke="#F5B82E" stroke-width="2"/><circle cx="12" cy="3" r="2" fill="#F5B82E"/></svg>',
+  ostern: '<svg class="fest-deko dc-bob" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#F9A8D4"/><path d="M5.3 11c2-1.5 4.5 1.5 6.7 0s4.7 1.5 6.7 0M5.5 15.5c2-1.5 4.5 1.5 6.5 0s4.5 1.5 6.5 0" stroke="#fff" stroke-width="1.6" fill="none"/></svg>',
+};
 
 export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false }) {
   if (vollbild && nachmittagsFoto && !m.leer) return vollbildSeite(m, nachmittagsFoto);
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
   }
-  return `<div class="screen thema-${m.thema} jz-${m.jahreszeit}">
-${m.thema === 'idar' ? BERGE : deko(m.jahreszeit)}
+  return `<div class="screen thema-${m.thema} jz-${m.jahreszeit}" data-k="${m.thema === 'idar' ? 'idar' : 'kapellen'}">
+${m.thema === 'idar' ? BERGE : deko(m.jahreszeit)}${m.thema === 'nacht' ? sterne() : ''}
 ${kopf(m, pille, countdown, fotos)}
 ${m.warnung ? warnZeile(m.warnung) : ''}
 <div class="haupt">
@@ -64,7 +85,7 @@ function kopf(m, pille, countdown, fotos) {
 <div><h1>${esc(m.titel)}</h1><div class="datum">${esc(m.datum)}${m.stand ? ` · <span class="stand">${esc(m.stand)}</span>` : ''}</div></div>
 ${pilleHtml}
 <div class="kopf-rechts">
-<div class="papa">${papaGesicht(m.papa.stimmung, fotos[m.papa.stimmung])}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${esc(m.papa.blase)}</div></div>
+<div class="papa">${papaGesicht(m.papa.stimmung, fotos[m.papa.stimmung])}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${m.papa.fest ? FEST_DEKO[m.papa.fest] : ''}${esc(m.papa.blase)}</div></div>
 <div class="uhr" id="uhr">${esc(m.uhr)}</div>
 </div>
 </div>`;
@@ -104,7 +125,7 @@ function sonnenBogen(s) {
     sonne = `<path d="M20 100 A172 80 0 0 1 ${x} ${y}" fill="none" class="s-sunarc" stroke-width="4" stroke-linecap="round"/>
 <circle class="dc-glow c-sun" cx="${x}" cy="${y}" r="19" opacity="0.4"/><circle class="c-sun" cx="${x}" cy="${y}" r="11"/>`;
   }
-  return `<div class="bogen"><svg width="384" height="112" viewBox="0 0 384 112" aria-hidden="true">
+  return `<div class="bogen${s.abendglut ? ' abendglut' : ''}"><svg width="384" height="112" viewBox="0 0 384 112" aria-hidden="true">
 <line x1="6" y1="100" x2="378" y2="100" class="s-linie" stroke-width="2"/>
 <path d="M20 100 A172 80 0 0 1 364 100" fill="none" class="s-linie2" stroke-width="3" stroke-dasharray="6 8"/>
 ${sonne}</svg>
@@ -133,14 +154,14 @@ function rueckwaerts(punkte) {
 
 // Foto aus dem Tablet-Ordner, gleiche Größe wie die 5-Tage-Kurve. Tippen schaltet um.
 const VOLLBILD_ICON = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-const fotoKachel = (url) => `<div class="karte foto-tage" data-aktion="tage"><img src="${esc(url)}" alt="">
+const fotoKachel = (url) => `<div class="karte foto-tage" data-k="foto" data-aktion="tage"><img data-k="${esc(url)}" src="${esc(url)}" alt="">
 <button class="vollbild-knopf" data-aktion="vollbild" aria-label="Foto im Vollbild">${VOLLBILD_ICON}</button></div>`;
 
 // Fotos bildschirmfüllend. Tippen irgendwo führt zurück zur Wetteransicht.
 function vollbildSeite(m, url) {
   const j = m.jetzt;
-  return `<div class="screen thema-nacht vollbild" data-aktion="wetter">
-<img class="vb-hinten" src="${esc(url)}" alt=""><img class="vb-foto" src="${esc(url)}" alt="">
+  return `<div class="screen thema-nacht vollbild" data-k="vollbild" data-aktion="wetter">
+<img class="vb-hinten" data-k="${esc(url)}" src="${esc(url)}" alt=""><img class="vb-foto" data-k="${esc(url)}" src="${esc(url)}" alt="">
 <div class="vb-leiste">${wetterSymbol(j.art, 44)}<span class="vb-temp">${esc(j.temp)}</span><span id="uhr" class="vb-uhr"></span></div>
 <div class="vb-zurueck">${MINI.chevron.replace('d="M9 6l6 6-6 6"', 'd="M15 6l-6 6 6 6"')}<span>Zurück zum Wetter</span></div>
 </div>`;
@@ -164,7 +185,7 @@ function tageKachel(tage, antippbar = false) {
   const marken = tage.map((t, i) => `<circle class="c-hi" cx="${xs[i]}" cy="${y(t.max).toFixed(1)}" r="6"/><text class="t-text" x="${xs[i]}" y="${(y(t.max) - 12).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="800">${esc(fmtTemp(t.max))}</text>`
     + `<circle class="c-lo" cx="${xs[i]}" cy="${y(t.min).toFixed(1)}" r="5"/><text class="t-muted" x="${xs[i]}" y="${(y(t.min) + 27).toFixed(1)}" text-anchor="middle" font-size="21" font-weight="600">${esc(fmtTemp(t.min))}</text>`).join('');
   const PLAKETTE = { sturm: 'Sturm', frost: 'Frost', hitze: 'Hitze', gewitter: 'Gewitter', schnee: 'Schnee', glaette: 'Glätte' };
-  return `<div class="karte tage"${antippbar ? ' data-aktion="fotos"' : ''}>
+  return `<div class="karte tage" data-k="tage"${antippbar ? ' data-aktion="fotos"' : ''}>
 <div class="tage-raster">${tage.map((t) => `<div class="tag"><div class="tag-name">${esc(t.name)}</div>${wetterSymbol(t.art, 54, { anim: ['wind', 'regen', 'schneeregen', 'schnee', 'sturmregen'].includes(t.art) })}</div>`).join('')}</div>
 <svg width="732" height="136" viewBox="0 0 732 136" role="img" aria-label="Temperaturverlauf der nächsten Tage" class="kurven">
 <defs><linearGradient id="tf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-hi" stop-opacity="0.28"/><stop offset="1" class="stop-lo" stop-opacity="0.22"/></linearGradient>
@@ -198,9 +219,13 @@ function zusatzKachel(z) {
 </div>`;
 }
 
+// data-k: Wechselt der Schlüssel, wird die Kachel ersetzt und sanft eingeblendet (siehe morph.js)
+const mitSchluessel = (html, k) => html.replace('<div class="karte', `<div data-k="${esc(k)}" class="karte`);
+
 function kachel(k) {
-  if (k.zusatz) return `<div class="spalte">${kachelInhalt(k)}${zusatzKachel(k.zusatz)}</div>`;
-  return kachelInhalt(k);
+  const innen = mitSchluessel(kachelInhalt(k), `${k.typ}-${k.fluss || ''}`);
+  if (k.zusatz) return `<div class="spalte">${innen}${mitSchluessel(zusatzKachel(k.zusatz), k.zusatz.art)}</div>`;
+  return innen;
 }
 
 function kachelInhalt(k) {
