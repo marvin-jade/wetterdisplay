@@ -92,6 +92,26 @@ function temperaturLaufen() {
   requestAnimationFrame(schritt);
 }
 
+// Akkustand: in Fully über die JavaScript-Schnittstelle, sonst über die
+// Battery-API des Browsers (falls vorhanden). Ohne beides keine Anzeige.
+let batterie = null;
+navigator.getBattery?.().then((b) => { batterie = b; }).catch(() => {});
+function akkuStand() {
+  if (demoName && params.get('akku')) {
+    const [l, laden] = params.get('akku').split(',');
+    return { level: Number(l), laden: laden === 'laden' };
+  }
+  try {
+    if (typeof window.fully?.getBatteryLevel === 'function') {
+      const v = Number(window.fully.getBatteryLevel());
+      // Fully liefert den Stand in Prozent; sicherheitshalber auch 0…1 annehmen
+      if (Number.isFinite(v) && v >= 0) return { level: Math.round(v > 1 ? v : v * 100), laden: !!window.fully.isPlugged?.() };
+    }
+  } catch { /* Schnittstelle aus */ }
+  if (batterie) return { level: Math.round(batterie.level * 100), laden: batterie.charging };
+  return null;
+}
+
 function zeichnen() {
   const t = jetzt();
   if (zustand.ansicht === 'idar' && !zustand.demoJetzt && Date.now() > zustand.idarBis) zustand.ansicht = 'kapellen';
@@ -106,7 +126,7 @@ function zeichnen() {
   if (festTest && m.papa) Object.assign(m.papa, { blase: festTest.text, fest: festTest.art });
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
-  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m), vollbild: zustand.vollbild });
+  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m), vollbild: zustand.vollbild, akku: akkuStand() });
   if (html !== letztesHtml) {
     morph(buehne, html);
     letztesHtml = html;

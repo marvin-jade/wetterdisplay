@@ -56,14 +56,14 @@ const FEST_DEKO = {
   ostern: '<svg class="fest-deko dc-bob" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#F9A8D4"/><path d="M5.3 11c2-1.5 4.5 1.5 6.7 0s4.7 1.5 6.7 0M5.5 15.5c2-1.5 4.5 1.5 6.5 0s4.5 1.5 6.5 0" stroke="#fff" stroke-width="1.6" fill="none"/></svg>',
 };
 
-export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false }) {
+export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false, akku = null }) {
   if (vollbild && nachmittagsFoto && !m.leer) return vollbildSeite(m, nachmittagsFoto);
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
   }
   return `<div class="screen thema-${m.thema} jz-${m.jahreszeit}" data-k="${m.thema === 'idar' ? 'idar' : 'kapellen'}">
 ${m.thema === 'idar' ? BERGE : deko(m.jahreszeit)}${m.thema === 'nacht' ? sterne() : ''}
-${kopf(m, pille, countdown, fotos)}
+${kopf(m, pille, countdown, fotos, akku)}
 ${m.warnung ? warnZeile(m.warnung) : ''}
 <div class="haupt">
 ${jetztKachel(m)}
@@ -75,7 +75,17 @@ ${nachmittagsFoto ? fotoKachel(nachmittagsFoto) : tageKachel(m.tage, fotosMoegli
 </div>`;
 }
 
-function kopf(m, pille, countdown, fotos) {
+// Kleine Akkuanzeige unter der Uhr (nur wenn das Gerät den Stand verrät)
+function akkuAnzeige(a) {
+  if (!a) return '';
+  const niedrig = a.level <= 20 && !a.laden;
+  const breite = Math.max(1.5, (Math.min(100, a.level) / 100) * 17).toFixed(1);
+  return `<div class="akku${niedrig ? ' akku-niedrig' : ''}"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true">
+<rect x="1" y="1" width="24" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="26" y="5" width="3" height="6" rx="1" fill="currentColor"/>
+<rect x="4.5" y="4.5" width="${breite}" height="7" rx="1.5" fill="currentColor"/>${a.laden ? '<path d="M14 2.5L9 9h4l-1 4.5L17 7h-4z" fill="#FFC94D" stroke="#0E2340" stroke-width="0.8"/>' : ''}</svg><span>${a.level} %</span></div>`;
+}
+
+function kopf(m, pille, countdown, fotos, akku) {
   const pilleHtml = m.ort === 'idar'
     ? `<div class="pillen-spalte">
 <button class="pille pille-zurueck" data-aktion="kapellen">${MINI.haus}<span class="pille-name">Kapellen</span><span class="pille-temp">${esc(pille?.temp ?? '–')}</span>${MINI.chevron}</button>
@@ -86,7 +96,7 @@ function kopf(m, pille, countdown, fotos) {
 ${pilleHtml}
 <div class="kopf-rechts">
 <div class="papa">${papaGesicht(m.papa.stimmung, fotos[m.papa.stimmung])}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${m.papa.fest ? FEST_DEKO[m.papa.fest] : ''}${esc(m.papa.blase)}</div></div>
-<div class="uhr" id="uhr">${esc(m.uhr)}</div>
+<div class="uhr-block"><div class="uhr" id="uhr">${esc(m.uhr)}</div>${akkuAnzeige(akku)}</div>
 </div>
 </div>`;
 }

@@ -124,6 +124,7 @@ Vorschau eines bestimmten Spruchs (nur Demo): `?demo=winter&spruch=niesel`
 - **Hintergrund:** Im Winter rieseln blasse Schneeflocken, im Frühling/Herbst fallen Blüten/Blätter, nachts funkeln Sterne.
 - **Feiertagsgrüße:** Papa wünscht frohe Weihnachten (24.–26.12.), einen guten Rutsch (31.12.), ein frohes neues Jahr (1.1.), frohe Ostern (Ostersonntag/-montag) und ruft `KARNEVAL_RUF` (`config.js`, Standard „Helau!“) am 11.11., an Weiberfastnacht und Rosenmontag. Nicht bei Sturm- oder Hochwasser-Alarm. Demo: `?demo=winter&fest=2026-12-24`.
 - **Sonnenuntergang:** In den letzten 30 Minuten vor Sonnenuntergang glüht die Sonne orange, in der Mitte steht „Untergang in … Min.“. Demo: `?demo=winter&zeit=16:10`.
+- **Akku:** Links neben der Uhr steht der Akkustand (Fully: `getBatteryLevel`/`isPlugged`, sonst Battery-API des Browsers; ohne beides keine Anzeige). Ab 20 % ohne Ladekabel rot, Blitz beim Laden. Demo: `?akku=15` oder `?akku=42,laden`.
 - **Temperatur:** Ändert sich die große Zahl, läuft sie in ca. 1 s vom alten zum neuen Wert.
 
 ## Papa-Fotos
