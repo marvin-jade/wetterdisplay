@@ -664,22 +664,27 @@ function aussaatModell(w, d, h, jetzt) {
 // Belegte Sprüche (Quellen im README). Die erste zutreffende Lage gewinnt;
 // an normalen Tagen gibt es keinen Spruch.
 
+// Belegte rheinische Sprüche je Wetterlage (Quellen im README). Mehrere = wechseln bei jedem Tipp.
 export const SPRUECHE = {
-  sturm: '„Wat fott es, es fott.“',
-  plaestert: '„Et plästert!“',
-  hitze: '„Maach et joot, ävver nit esu off.“',
-  dauerregen: '„Wat wellste maache?“',
-  niesel: '„Wenn et nit rähnt, dann dröppelt et.“',
-  uselich: '„Uselich!“',
-  wechsel: '„Et bliev nix, wie et wor.“',
-  besser: '„Et hätt noch immer joot jejange.“',
+  sturm: ['„Wat fott es, es fott.“', '„Et hätt noch immer joot jejange.“'],
+  plaestert: ['„Et plästert!“', '„Dat me Säcke op de Ledder kann wäsche!“'],
+  hitze: ['„Maach et joot, ävver nit esu off.“'],
+  schnee: ['„Et kütt, wie et kütt.“'],
+  dauerregen: ['„Wat wellste maache?“', '„Et is am dröppeln dran.“'],
+  niesel: ['„Wenn et nit rähnt, dann dröppelt et.“', '„Et is am dröppeln.“'],
+  bezieht: ['„Et bezieht sich.“'],
+  frost: ['„Heut is es aber wieder biestich kalt.“', '„Et es, wie et es.“'],
+  uselich: ['„Uselich!“'],
+  wechsel: ['„Et bliev nix, wie et wor.“', '„Et gibt ander Wetter.“'],
+  sonne: ['„Drinkste eine met?“'],
+  normal: ['„Et kütt, wie et kütt.“'],
 };
 
 export function spruchModell(w, d, h, sturmWarnung) {
   const cur = w.current;
   const regenStunde = w.hourly.precipitation[h] ?? 0;
+  const regenBald = [1, 2, 3].reduce((s, i) => s + (w.hourly.precipitation[h + i] ?? 0), 0);
   const regenHeute = w.daily.precipitation_sum[d] ?? 0;
-  const regenMorgen = w.daily.precipitation_sum[d + 1];
   const maxHeute = w.daily.temperature_2m_max[d];
   const maxMorgen = w.daily.temperature_2m_max[d + 1];
   const nass = REGEN.has(cur.weather_code) || (cur.precipitation ?? 0) > 0;
@@ -688,14 +693,18 @@ export function spruchModell(w, d, h, sturmWarnung) {
     ['sturm', sturmWarnung || (cur.wind_gusts_10m ?? 0) >= SCHWELLE.sturmBoeen],
     ['plaestert', !schnee && regenStunde >= SCHWELLE.starkregen],
     ['hitze', maxHeute >= SCHWELLE.hitze],
-    ['dauerregen', nass && !schnee && regenHeute >= SCHWELLE.dauerregen],
-    ['niesel', nass && !schnee && regenStunde < 1],
+    ['schnee', schnee],
+    ['dauerregen', nass && regenHeute >= SCHWELLE.dauerregen],
+    ['niesel', nass && regenStunde < 1],
+    ['bezieht', !nass && regenBald >= 0.5],
+    ['frost', cur.temperature_2m <= 0],
     ['uselich', !nass && [3, 45, 48].includes(cur.weather_code) && cur.temperature_2m < SCHWELLE.uselich],
     ['wechsel', maxMorgen != null && Math.abs(maxMorgen - maxHeute) >= SCHWELLE.umschwung],
-    ['besser', regenHeute >= 1 && regenMorgen != null && regenMorgen < SCHWELLE.trockenMm],
+    ['sonne', !nass && [0, 1].includes(cur.weather_code) && w.current.is_day !== 0],
   ];
   const treffer = regel.find(([, ja]) => ja);
-  return treffer ? { bild: treffer[0], text: SPRUECHE[treffer[0]] } : null;
+  const bild = treffer ? treffer[0] : 'normal';
+  return { bild, texte: SPRUECHE[bild] };
 }
 
 // ---------- Rheinpegel ----------

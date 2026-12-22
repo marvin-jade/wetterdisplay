@@ -21,7 +21,7 @@ const zustand = {
   ordner: { gesicht: {}, nachmittag: [] },
   fotoModus: false, fotoNr: -1, fotoSeit: 0, vollbild: false,
   rueckblick: null,
-  spruchBis: 0, // rheinischer Spruch nur nach Tipp auf Opas Foto
+  spruchBis: 0, spruchNr: 0, // rheinischer Spruch nur nach Tipp auf Opas Foto
   gross: null, grossBis: 0, radarFilm: null, // große Ansicht einer Kachel
 };
 
@@ -156,8 +156,9 @@ function zeichnen() {
   const spruchTest = demoName && params.get('spruch');
   // Spruch nur als Sprechblase nach Tipp auf Opas Foto; passt keiner zum Wetter, kommt der allgemeine
   let spruchBlase = null;
-  if (spruchTest && SPRUECHE[spruchTest]) spruchBlase = { bild: spruchTest, text: SPRUECHE[spruchTest] };
-  else if (Date.now() < zustand.spruchBis) spruchBlase = m.jetzt?.spruch || { bild: 'besser', text: SPRUECHE.besser };
+  const sp = spruchTest && SPRUECHE[spruchTest] ? { bild: spruchTest, texte: SPRUECHE[spruchTest] }
+    : Date.now() < zustand.spruchBis ? (m.jetzt?.spruch || { bild: 'normal', texte: SPRUECHE.normal }) : null;
+  if (sp) spruchBlase = { bild: sp.bild, text: sp.texte[zustand.spruchNr % sp.texte.length] };
   if (m.jetzt) m.jetzt.spruch = null;
   // Nur im Demo-Modus: ?fest=<datum> zeigt den Feiertagsgruß dieses Tages, z. B. ?fest=2026-12-24
   const festTest = demoName && params.get('fest') && festtag(new Date(`${params.get('fest')}T12:00`));
@@ -196,6 +197,7 @@ buehne.addEventListener('click', (e) => {
   if (knopf.dataset.aktion === 'spruch') {
     // nochmal tippen blendet den Spruch wieder aus
     zustand.spruchBis = Date.now() < zustand.spruchBis ? 0 : Date.now() + SPRUCH_DAUER;
+    if (zustand.spruchBis) zustand.spruchNr += 1; // beim nächsten Mal der nächste Spruch
     clearTimeout(spruchTimer);
     if (zustand.spruchBis) spruchTimer = setTimeout(() => { zustand.spruchBis = 0; zeichnen(); }, SPRUCH_DAUER);
   } else if (knopf.dataset.aktion === 'gross') {

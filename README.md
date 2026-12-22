@@ -96,29 +96,33 @@ das neue PDF erscheint (meist im Dezember).
 
 ## Rheinische Wettersprüche
 
-Bei bestimmten Wetterlagen steht in der linken Karte unter den Hinweisen dezent ein
-rheinischer Spruch mit kleiner Illustration. Die erste zutreffende Lage gewinnt; an
-normalen Tagen gibt es keinen Spruch, und Symbol und Temperatur bleiben groß.
+Tippt man auf Opas Foto oben, sagt er in einer großen Sprechblase einen rheinischen Spruch
+zum Wetter von heute. Die Blase verschwindet nach 10 Sekunden oder beim nächsten Tipp. Gibt es
+mehrere Sprüche zur Lage, kommt bei jedem Tipp der nächste. Die erste zutreffende Lage gewinnt:
 
-| Lage (Reihenfolge = Vorrang) | Spruch |
+| Lage | Sprüche |
 |---|---|
-| Sturm: DWD-Sturmwarnung aktiv oder Böen ab 75 km/h | „Wat fott es, es fott.“ |
-| Starkregen: ab 4 mm in der aktuellen Stunde | „Et plästert!“ |
+| Sturm: DWD-Sturmwarnung oder Böen ab 75 km/h | „Wat fott es, es fott.“ · „Et hätt noch immer joot jejange.“ |
+| Starkregen: ab 4 mm in der Stunde | „Et plästert!“ · „Dat me Säcke op de Ledder kann wäsche!“ (bergisch) |
 | Hitze: Höchstwert heute ab 30 °C | „Maach et joot, ävver nit esu off.“ |
-| Dauerregen: Regen jetzt und ab 10 mm am Tag | „Wat wellste maache?“ |
-| Nieselregen: Regen jetzt, unter 1 mm in der Stunde | „Wenn et nit rähnt, dann dröppelt et.“ |
-| Grau und kalt: bedeckt oder Nebel, kein Regen, unter 6 °C | „Uselich!“ |
-| Umschwung: Höchstwert morgen mindestens 8 Grad anders | „Et bliev nix, wie et wor.“ |
-| Heute ab 1 mm Regen, morgen trocken | „Et hätt noch immer joot jejange.“ |
+| Schnee | „Et kütt, wie et kütt.“ (kein schneespezifischer Spruch belegt) |
+| Dauerregen: Regen jetzt und ab 10 mm am Tag | „Wat wellste maache?“ · „Et is am dröppeln dran.“ |
+| Niesel: Regen jetzt, unter 1 mm in der Stunde | „Wenn et nit rähnt, dann dröppelt et.“ · „Et is am dröppeln.“ |
+| Regen zieht auf: trocken, in den nächsten 3 Std. ab 0,5 mm | „Et bezieht sich.“ |
+| Frost: jetzt 0 °C oder kälter | „Heut is es aber wieder biestich kalt.“ · „Et es, wie et es.“ |
+| Grau und kalt: bedeckt/Nebel, unter 6 °C | „Uselich!“ |
+| Umschwung: Höchstwert morgen mind. 8 Grad anders | „Et bliev nix, wie et wor.“ · „Et gibt ander Wetter.“ |
+| Sonne: heiter/klar am Tag, trocken | „Drinkste eine met?“ |
+| sonst | „Et kütt, wie et kütt.“ |
 
-Die Sprüche sind rheinisch/kölsch belegt, nicht speziell für Grevenbroich:
+Auswahl von Marv bestätigt am 22.12.2026. Quellen (rheinisch/kölsch belegt, nicht speziell Grevenbroich):
 [WZ: Wie der Regen auf die Sprache abfärbt](https://www.wz.de/nrw/burscheid-und-region/wie-der-regen-auf-die-sprache-abfaerbt_aid-25450033),
-[Mit Vergnügen Köln: Kölsche Redensarten](https://koeln.mitvergnuegen.com/2025/koelsche-redensarten),
+[LVR-Mitmachwörterbuch der rheinischen Umgangssprache](https://mitmachwoerterbuch.lvr.de/liste.php) (biestich, bezieht sich, ander Wetter),
+[Mit Vergnügen Köln: Kölsche Redensarten](https://koeln.mitvergnuegen.com/2018/21-koelsche-redensarten-die-du-kennen-solltest/),
 [Kölsches Grundgesetz (leinetal24)](https://www.leinetal24.de/welt/regeln-brauhaus-speisekarte-stadt-koeln-eigenes-grundgesetz-artikel-zr-93278334.html).
-Schwellen in `js/config.js`, Regeln in `js/model.js` (`spruchModell`), Bilder in `js/spruchbilder.js`.
+Regeln in `js/model.js` (`spruchModell`), Bilder in `js/spruchbilder.js`.
 
-Vorschau eines bestimmten Spruchs (nur Demo): `?demo=winter&spruch=niesel`
-(`sturm`, `plaestert`, `hitze`, `dauerregen`, `niesel`, `uselich`, `wechsel`, `besser`).
+Vorschau (nur Demo): `?demo=winter&spruch=frost` öffnet die Blase mit dieser Lage.
 
 ## Kleine Extras
 
