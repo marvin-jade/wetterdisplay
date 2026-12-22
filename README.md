@@ -68,10 +68,12 @@ Fällt eine Quelle aus, zeigt die Seite die zuletzt gespeicherten Werte mit „S
 ## Wechselnde Kacheln (alle 10 Minuten)
 
 Im Normalfall wechseln unten zwei Plätze alle 10 Minuten:
-- Mitte: **Erft** ↔ **Rhein (Pegel Düsseldorf)**. Quelle: [PEGELONLINE](https://www.pegelonline.wsv.de) der WSV, Trend über 6 Std., Linie = Hochwassermarke I.
-- Rechts: **Solar** (bzw. Wind & Solar) → **Regenradar** → **Mond**.
+- Mitte: **Erft** → **Rhein (Pegel Düsseldorf)** → **Rückblick**. Rhein-Quelle: [PEGELONLINE](https://www.pegelonline.wsv.de) der WSV, Trend über 6 Std., Linie = Hochwassermarke I.
+  - Rückblick: derselbe Kalendertag vor 10, 25, 50 oder 75 Jahren, dazu wärmster/kältester Tag seit 1940. ERA5-Modellwerte über das [Open-Meteo-Archiv](https://open-meteo.com/en/docs/historical-weather-api) (ca. 25-km-Raster, keine Messstation), einmal im Jahr geladen.
+- Rechts: **Regenradar** → **Mond** → **Müll** (Solar seit 22.12. auf Marvs Wunsch raus).
   - Regenradar: DWD-Radar und -Vorhersage über [Bright Sky](https://brightsky.dev), 1-km-Raster im Umkreis von 15 km. „Es regnet“, „Regen kommt in ca. … Min.“ oder „Kein Regen“. Zieht in der nächsten Stunde Regen heran, bleibt das Radar stehen.
   - Mond: berechnet (mittlerer Mondzyklus), auf etwa einen halben Tag genau.
+- **Antippen öffnet groß** (Erft, Rhein, Radar, Müll, Rückblick): 7-Tage-Pegelverlauf, Radarfilm (40 km, ca. 1 Std. zurück bis 1 Std. Vorhersage, nur beim Antippen geladen), nächste Abfuhrtage, Rückblick seit 1940. Nochmal tippen oder nach 2 Minuten zurück.
 
 Unter dem Garten steht eine kleine Kachel, die alle 15 Minuten wechselt: **Luftdruck** (auf
 Meereshöhe, Tendenz über 3 Std.), **Luftfeuchte** mit Taupunkt und **Pollenflug** (Open-Meteo/CAMS,

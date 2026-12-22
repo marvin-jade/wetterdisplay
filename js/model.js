@@ -499,7 +499,6 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     kacheln.push(mitte[takt % mitte.length]);
     const radarM = radarModell(radar, jetzt);
     const dritte = [
-      jahreszeit === 'sommer' || jahreszeit === 'fruehling' ? { typ: 'solar', wind, solar } : { typ: 'windsolar', wind, solar },
       ...(radarM ? [{ typ: 'radar', ...radarM }] : []),
       { typ: 'mond', ...mondModell(jetzt) },
     ];
