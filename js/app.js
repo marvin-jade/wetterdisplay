@@ -21,9 +21,12 @@ const zustand = {
   ordner: { gesicht: {}, nachmittag: [] },
   fotoModus: false, fotoNr: -1, fotoSeit: 0, vollbild: false,
   rueckblick: null,
+  spruchBis: 0, // rheinischer Spruch nur nach Tipp auf Opas Foto
   gross: null, grossBis: 0, radarFilm: null, // große Ansicht einer Kachel
 };
 
+const SPRUCH_DAUER = 10 * 1000; // Sprechblase bleibt 10 Sekunden
+let spruchTimer = null;
 const GROSS_DAUER = 2 * 60 * 1000; // große Ansicht schließt nach 2 Minuten von selbst
 let grossTimer = null;
 
@@ -151,14 +154,18 @@ function zeichnen() {
   const m = baueModell({ ...zustand, ansicht: zustand.ansicht, jetzt: t, takt: wechsel });
   // Nur im Demo-Modus: ?spruch=<name> zeigt einen bestimmten Spruch
   const spruchTest = demoName && params.get('spruch');
-  if (spruchTest && SPRUECHE[spruchTest] && m.jetzt) m.jetzt.spruch = { bild: spruchTest, text: SPRUECHE[spruchTest] };
+  // Spruch nur als Sprechblase nach Tipp auf Opas Foto; passt keiner zum Wetter, kommt der allgemeine
+  let spruchBlase = null;
+  if (spruchTest && SPRUECHE[spruchTest]) spruchBlase = { bild: spruchTest, text: SPRUECHE[spruchTest] };
+  else if (Date.now() < zustand.spruchBis) spruchBlase = m.jetzt?.spruch || { bild: 'besser', text: SPRUECHE.besser };
+  if (m.jetzt) m.jetzt.spruch = null;
   // Nur im Demo-Modus: ?fest=<datum> zeigt den Feiertagsgruß dieses Tages, z. B. ?fest=2026-12-24
   const festTest = demoName && params.get('fest') && festtag(new Date(`${params.get('fest')}T12:00`));
   if (festTest && m.papa) Object.assign(m.papa, { blase: festTest.text, fest: festTest.art });
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
   const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m), vollbild: zustand.vollbild, akku: akkuStand(),
-    gross: zustand.gross && Date.now() < zustand.grossBis ? zustand.gross : null, radarFilm: zustand.radarFilm });
+    gross: zustand.gross && Date.now() < zustand.grossBis ? zustand.gross : null, radarFilm: zustand.radarFilm, spruchBlase });
   if (html !== letztesHtml) {
     morph(buehne, html);
     letztesHtml = html;
@@ -186,7 +193,12 @@ function skalieren() {
 buehne.addEventListener('click', (e) => {
   const knopf = e.target.closest('[data-aktion]');
   if (!knopf) return;
-  if (knopf.dataset.aktion === 'gross') {
+  if (knopf.dataset.aktion === 'spruch') {
+    // nochmal tippen blendet den Spruch wieder aus
+    zustand.spruchBis = Date.now() < zustand.spruchBis ? 0 : Date.now() + SPRUCH_DAUER;
+    clearTimeout(spruchTimer);
+    if (zustand.spruchBis) spruchTimer = setTimeout(() => { zustand.spruchBis = 0; zeichnen(); }, SPRUCH_DAUER);
+  } else if (knopf.dataset.aktion === 'gross') {
     grossOeffnen(knopf.dataset.gross);
   } else if (knopf.dataset.aktion === 'klein') {
     zustand.gross = null;

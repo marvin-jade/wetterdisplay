@@ -56,7 +56,7 @@ const FEST_DEKO = {
   ostern: '<svg class="fest-deko dc-bob" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#F9A8D4"/><path d="M5.3 11c2-1.5 4.5 1.5 6.7 0s4.7 1.5 6.7 0M5.5 15.5c2-1.5 4.5 1.5 6.5 0s4.5 1.5 6.5 0" stroke="#fff" stroke-width="1.6" fill="none"/></svg>',
 };
 
-export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false, akku = null, gross = null, radarFilm = null }) {
+export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false, akku = null, gross = null, radarFilm = null, spruchBlase = null }) {
   if (vollbild && nachmittagsFoto && !m.leer) return vollbildSeite(m, nachmittagsFoto);
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
@@ -72,6 +72,7 @@ ${nachmittagsFoto ? fotoKachel(nachmittagsFoto) : tageKachel(m.tage, fotosMoegli
 <div class="kacheln">${m.kacheln.map(kachel).join('')}</div>
 </div>`}
 </div>
+${spruchBlase ? `<div class="spruch-blase" data-k="spruch-${esc(spruchBlase.bild)}" data-aktion="spruch"><svg viewBox="0 0 200 150" aria-hidden="true">${SPRUCH_BILD[spruchBlase.bild] || ''}</svg><span>${esc(spruchBlase.text)}</span></div>` : ''}
 </div>`;
 }
 
@@ -95,7 +96,7 @@ function kopf(m, pille, countdown, fotos, akku) {
 <div><h1>${esc(m.titel)}</h1><div class="datum">${esc(m.datum)}${m.stand ? ` · <span class="stand">${esc(m.stand)}</span>` : ''}</div></div>
 ${pilleHtml}
 <div class="kopf-rechts">
-<div class="papa">${papaGesicht(m.papa.stimmung, fotos[m.papa.stimmung])}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${m.papa.fest ? FEST_DEKO[m.papa.fest] : ''}${esc(m.papa.blase)}</div></div>
+<div class="papa" data-aktion="spruch">${papaGesicht(m.papa.stimmung, fotos[m.papa.stimmung])}<div class="blase${m.papa.stimmung === 'erschrocken' ? ' blase-alarm' : ''}">${m.papa.fest ? FEST_DEKO[m.papa.fest] : ''}${esc(m.papa.blase)}</div></div>
 <div class="uhr-block"><div class="uhr" id="uhr">${esc(m.uhr)}</div>${akkuAnzeige(akku)}</div>
 </div>
 </div>`;
