@@ -492,18 +492,20 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     const rheinM = rheinModell(rhein, jetzt);
     const fluesse = [{ typ: 'pegel', fluss: 'Erft', pegel: pegelM }];
     if (rheinM) fluesse.push({ typ: 'pegel', fluss: 'Rhein', pegel: rheinM });
-    kacheln.push(fluesse[takt % fluesse.length]);
+    // Mittlere Kachel: Erft → Rhein → Rückblick
+    const mitte = [...fluesse];
+    const rueckM = rueckblickModell(rueckblick, jetzt);
+    if (rueckM) mitte.push({ typ: 'rueckblick', ...rueckM });
+    kacheln.push(mitte[takt % mitte.length]);
     const radarM = radarModell(radar, jetzt);
     const dritte = [
       jahreszeit === 'sommer' || jahreszeit === 'fruehling' ? { typ: 'solar', wind, solar } : { typ: 'windsolar', wind, solar },
       ...(radarM ? [{ typ: 'radar', ...radarM }] : []),
       { typ: 'mond', ...mondModell(jetzt) },
     ];
-    const rueckM = rueckblickModell(rueckblick, jetzt);
-    if (rueckM) dritte.push({ typ: 'rueckblick', ...rueckM });
     const abfallM = abfallModell(abfall, jetzt);
     if (abfallM) dritte.push({ typ: 'abfall', ...abfallM });
-    for (const k of [...fluesse, ...dritte]) details[kachelSchluessel(k)] = k;
+    for (const k of [...mitte, ...dritte]) details[kachelSchluessel(k)] = k;
     // Vorrang: Tonne raus (Vorabend/Morgen), dann Regen in der nächsten Stunde
     kacheln.push(abfallM?.jetztWichtig ? { typ: 'abfall', ...abfallM }
       : radarM?.bald ? { typ: 'radar', ...radarM } : dritte[takt % dritte.length]);
