@@ -237,3 +237,35 @@ export function demoDaten(name) {
     termine: [{ datum: iso(name === 'nacht' ? 1 : 2), art: 'rest' }, { datum: iso(name === 'nacht' ? 1 : 2), art: 'gelb' }, { datum: iso(5), art: 'papier' }] };
   return d;
 }
+
+// Großes Radar (Film) für die Demo: 81 × 81 km, ein Regenband zieht von Westen durch, 1 Std. zurück bis 1 Std. voraus
+export function radarFilmDemo(jetzt) {
+  const n = 81, bilder = [];
+  for (let m = -60; m <= 60; m += 5) {
+    const g = Array.from({ length: n }, () => new Array(n).fill(0));
+    const front = 10 + (m + 60) * 0.42; // ca. 25 km/h nach Osten
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const band = Math.exp(-(((x - front - (y - 40) * 0.35) / 7) ** 2));
+      const zelle = 0.55 + 0.45 * Math.sin(x * 0.31 + y * 0.23) * Math.cos(y * 0.17 - x * 0.07);
+      g[y][x] = Math.round(band * zelle * 48 * (y > 6 && y < 76 ? 1 : 0.3));
+    }
+    bilder.push({ t: new Date(jetzt.getTime() + m * 60e3).toISOString(), g });
+  }
+  return { pos: { x: 39.79, y: 39.85 }, bilder };
+}
+
+// Wetter-Rückblick für die Demo: erfundene, aber plausible Werte je Kalendertag (nur Demo!)
+export function rueckblickDemo(jetzt) {
+  const p2 = (x) => String(x).padStart(2, '0');
+  const md = `${p2(jetzt.getMonth() + 1)}-${p2(jetzt.getDate())}`;
+  const reihe = [];
+  let s = 7;
+  const zufall = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let j = 1940; j < jetzt.getFullYear(); j++) {
+    const basis = 4 + (j - 1940) * 0.025;
+    const max = Math.round((basis + (zufall() - 0.5) * 14) * 10) / 10;
+    const min = Math.round((max - 3 - zufall() * 6) * 10) / 10;
+    reihe.push([j, max, min, zufall() < 0.5 ? 0 : Math.round(zufall() * 80) / 10]);
+  }
+  return { von: 1940, bis: jetzt.getFullYear() - 1, tage: { [md]: reihe } };
+}

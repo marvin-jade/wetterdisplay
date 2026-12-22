@@ -402,3 +402,50 @@ button { font: inherit; color: inherit; cursor: none; }
   font-size: 16px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .akku svg { display: block; }
 .akku-niedrig { color: var(--alarm-text); }
+
+/* ---------- Große Ansicht (Kachel angetippt) ---------- */
+.t-hi { fill: var(--hi); font-family: Inter, system-ui, sans-serif; }
+[data-aktion="gross"] { cursor: pointer; }
+.karte.gross { grid-column: 1 / -1; padding: 22px 30px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; cursor: pointer; }
+.gross-kopf { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; }
+.gross-titel { flex: 1; }
+.gross-zu { font-size: 19px; font-weight: 600; color: var(--muted); border: 1px solid var(--card-border); border-radius: 999px; padding: 6px 16px; }
+.gross-zeile { display: flex; align-items: center; gap: 28px; margin: 10px 0 4px; }
+.gross-wert { font-size: 64px; font-weight: 800; letter-spacing: -1px; }
+.gross-info .stufe { margin-top: 6px; }
+.gross-info .pegel-trend { margin-top: 0; }
+.gross-hinweis { margin-left: auto; font-size: 20px; color: var(--muted); }
+.gross-diagramm { display: block; width: 100%; height: auto; max-height: 100%; flex: 1; min-height: 0; }
+.gross-leer { font-size: 24px; color: var(--muted); margin-top: 30px; }
+.gross-quelle { font-size: 17px; color: var(--muted); margin-top: 4px; }
+
+.radar-gross { display: flex; gap: 34px; flex: 1; min-height: 0; margin-top: 10px; }
+.radar-buehne { position: relative; height: 100%; aspect-ratio: 1; flex: none; }
+.radar-buehne canvas { width: 100%; height: 100%; display: block; }
+.radar-status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--muted); }
+.radar-seite { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; padding-top: 10px; }
+.radar-seite .k-titel { font-size: 32px; }
+.radar-seite .k-unter { font-size: 24px; }
+.radar-zeit { font-size: 34px; font-weight: 800; margin-top: 26px; font-variant-numeric: tabular-nums; }
+.radar-zeit.vorhersage { color: var(--lo); }
+.radar-leiste { position: relative; height: 12px; border-radius: 6px; background: var(--roehre); margin: 6px 0 14px; }
+.radar-leiste-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--lo); opacity: 0.7; }
+.radar-jetzt-marke { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--hi); }
+.radar-legende { display: flex; gap: 18px; font-size: 19px; color: var(--muted); flex-wrap: wrap; }
+.radar-legende i { display: inline-block; width: 18px; height: 18px; border-radius: 4px; margin-right: 6px; vertical-align: -3px; }
+.lg-1 { background: #9cc8f2; } .lg-2 { background: #4a90d9; } .lg-3 { background: #2457a6; } .lg-4 { background: #7b3fb8; }
+.radar-seite .k-klein { margin-top: auto; }
+
+.abfall-liste { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 34px; margin-top: 18px; }
+.abfall-zeile { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-radius: 18px; background: var(--roehre); }
+.abfall-tag { font-size: 24px; font-weight: 700; width: 150px; flex: none; }
+.abfall-tonnen { display: flex; gap: 4px; flex: none; }
+.abfall-was { font-size: 20px; color: var(--muted); min-width: 0; }
+
+.rb-fakten { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 30px; font-size: 22px; margin: 12px 0 6px; }
+.rb-fakten b { font-weight: 800; }
+.rb-punkt { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 10px; vertical-align: 1px; background: currentColor; }
+.rb-normal { stroke: var(--muted); stroke-opacity: 0.55; }
+line.rb-damals { stroke: var(--hi); } .rb-punkt.rb-damals { background: var(--hi); }
+line.rb-warm { stroke: #ff7a59; } .rb-punkt.rb-warm { background: #ff7a59; }
+line.rb-kalt { stroke: var(--frost); } .rb-punkt.rb-kalt { background: var(--frost); }

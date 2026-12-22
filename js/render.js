@@ -2,7 +2,7 @@
 
 import { wetterSymbol, papaGesicht, MINI, tonne } from './icons.js';
 import { SPRUCH_BILD } from './spruchbilder.js';
-import { fmtTemp, fmtZahl } from './model.js';
+import { fmtTemp, fmtZahl, kachelSchluessel, GROSS_TYPEN } from './model.js';
 import { SCHWELLE } from './config.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,7 +56,7 @@ const FEST_DEKO = {
   ostern: '<svg class="fest-deko dc-bob" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#F9A8D4"/><path d="M5.3 11c2-1.5 4.5 1.5 6.7 0s4.7 1.5 6.7 0M5.5 15.5c2-1.5 4.5 1.5 6.5 0s4.5 1.5 6.5 0" stroke="#fff" stroke-width="1.6" fill="none"/></svg>',
 };
 
-export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false, akku = null }) {
+export function renderSeite(m, { pille, countdown, fotos = {}, nachmittagsFoto = null, fotosMoeglich = false, vollbild = false, akku = null, gross = null, radarFilm = null }) {
   if (vollbild && nachmittagsFoto && !m.leer) return vollbildSeite(m, nachmittagsFoto);
   if (m.leer) {
     return `<div class="screen thema-nacht"><div class="laden">Wetterdaten werden geladen …</div></div>`;
@@ -66,11 +66,11 @@ ${m.thema === 'idar' ? BERGE : deko(m.jahreszeit)}${m.thema === 'nacht' ? sterne
 ${kopf(m, pille, countdown, fotos, akku)}
 ${m.warnung ? warnZeile(m.warnung) : ''}
 <div class="haupt">
-${jetztKachel(m)}
+${gross && m.details?.[gross] ? grossAnsicht(m.details[gross], gross, radarFilm) : `${jetztKachel(m)}
 <div class="rechts">
 ${nachmittagsFoto ? fotoKachel(nachmittagsFoto) : tageKachel(m.tage, fotosMoeglich)}
 <div class="kacheln">${m.kacheln.map(kachel).join('')}</div>
-</div>
+</div>`}
 </div>
 </div>`;
 }
@@ -233,7 +233,10 @@ function zusatzKachel(z) {
 const mitSchluessel = (html, k) => html.replace('<div class="karte', `<div data-k="${esc(k)}" class="karte`);
 
 function kachel(k) {
-  const innen = mitSchluessel(kachelInhalt(k), `${k.typ}-${k.fluss || ''}`);
+  const key = kachelSchluessel(k);
+  let innen = mitSchluessel(kachelInhalt(k), key);
+  // Antippbare Kacheln öffnen die große Ansicht
+  if (GROSS_TYPEN.has(k.typ)) innen = innen.replace('<div data-k=', `<div data-aktion="gross" data-gross="${esc(key)}" data-k=`);
   if (k.zusatz) return `<div class="spalte">${innen}${mitSchluessel(zusatzKachel(k.zusatz), k.zusatz.art)}</div>`;
   return innen;
 }
@@ -253,6 +256,7 @@ function kachelInhalt(k) {
     case 'radar': return radarKachel(k);
     case 'mond': return mondKachel(k);
     case 'abfall': return abfallKachel(k);
+    case 'rueckblick': return rueckblickKachel(k);
     default: return '';
   }
 }
@@ -476,4 +480,110 @@ ${kopfzeile(MINI.tonne, 'Müllabfuhr')}
 <div class="k-titel abfall-namen">${esc(k.namen.join(' · '))}</div>
 ${k.hinweis ? `<div class="k-unter k-unten">${esc(k.hinweis)}</div>` : ''}
 </div>`;
+}
+
+// ---------- Wetter-Rückblick (kleine Kachel) ----------
+
+const KALENDER = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="s-lo"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.5v2.5l1.6 1"/></svg>';
+const regenText = (r) => (r == null ? '' : r < 0.1 ? 'trocken' : `${fmtZahl(Math.round(r * 10) / 10)} mm Regen`);
+
+function rueckblickKachel(k) {
+  return `<div class="karte kachel">
+${kopfzeile(KALENDER, 'Rückblick')}
+<div class="k-wert-zeile k-baseline"><div class="k-wert k-wert-48">${esc(fmtTemp(k.max))}</div><div class="k-einheit">/ ${esc(fmtTemp(k.min))}</div></div>
+<div class="k-titel">${esc(k.tagText)} ${k.jahr}</div>
+<div class="k-unter">vor ${k.vor} Jahren · ${esc(regenText(k.regen))}</div>
+<div class="k-klein k-unten">Wärmster: ${esc(fmtTemp(k.warm.wert))} (${k.warm.jahr})</div>
+</div>`;
+}
+
+// ---------- Große Ansicht (Kachel angetippt) ----------
+
+const ZU = '<span class="gross-zu">Tippen zum Schließen</span>';
+
+function grossAnsicht(k, key, film) {
+  const kopfGross = (icon, titel, rechts = '') => `<div class="gross-kopf">${icon}<span class="gross-titel">${esc(titel)}</span>${rechts}${ZU}</div>`;
+  let inhalt = '';
+  if (k.typ === 'pegel') inhalt = kopfGross(MINI.wellen, `${k.fluss} · ${k.pegel?.name ?? ''}`) + pegelGross(k.pegel);
+  else if (k.typ === 'radar') inhalt = kopfGross(MINI.radar, 'Regenradar') + radarGross(k, film);
+  else if (k.typ === 'abfall') inhalt = kopfGross(MINI.tonne, 'Müllabfuhr') + abfallGross(k);
+  else if (k.typ === 'rueckblick') inhalt = kopfGross(KALENDER, `Der ${k.tagText} seit ${k.reihe[0].jahr}`) + rueckblickGross(k);
+  return `<div class="karte gross" data-k="gross-${esc(key)}" data-aktion="klein">${inhalt}</div>`;
+}
+
+// Liniendiagramm für Pegelverläufe
+function pegelGross(p) {
+  if (!p?.serie?.length) return '<div class="gross-leer">Keine Verlaufsdaten</div>';
+  const pts = p.serie.map(([t, v]) => [new Date(t).getTime(), v]).filter(([, v]) => v != null);
+  const B = 1100, H = 440, L = 70, R = 20, O = 20, U = 50;
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const werte = pts.map(([, v]) => v);
+  const sichtbar = (p.grenzen || []).filter((g) => g <= Math.max(...werte) * 1.35 || g === p.grenzen[0]);
+  let lo = Math.min(...werte), hi = Math.max(...werte, ...sichtbar);
+  const spanne = Math.max(20, hi - lo); lo = Math.max(0, lo - spanne * 0.15); hi += spanne * 0.1;
+  const x = (t) => L + ((t - t0) / Math.max(1, t1 - t0)) * (B - L - R);
+  const y = (v) => O + (1 - (v - lo) / (hi - lo)) * (H - O - U);
+  const linie = pts.map(([t, v], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  const flaeche = `${linie}L${x(t1).toFixed(1)} ${H - U}L${x(t0).toFixed(1)} ${H - U}Z`;
+  const schritt = [5, 10, 20, 25, 50, 100, 200, 500].find((s) => (hi - lo) / s <= 6) || 1000;
+  let achse = '';
+  for (let v = Math.ceil(lo / schritt) * schritt; v <= hi; v += schritt) {
+    achse += `<line x1="${L}" x2="${B - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="s-linie" stroke-opacity="0.35"/><text x="${L - 10}" y="${(y(v) + 7).toFixed(1)}" text-anchor="end" class="t-muted" font-size="20">${v}</text>`;
+  }
+  const tage = [];
+  const d = new Date(t0); d.setHours(24, 0, 0, 0);
+  for (; d.getTime() < t1; d.setDate(d.getDate() + 1)) tage.push(new Date(d));
+  const tagLinien = tage.map((t) => `<line x1="${x(t.getTime()).toFixed(1)}" x2="${x(t.getTime()).toFixed(1)}" y1="${O}" y2="${H - U}" class="s-linie" stroke-opacity="0.2" stroke-dasharray="3 5"/>`
+    + `<text x="${(x(t.getTime()) + 6).toFixed(1)}" y="${H - U + 30}" class="t-muted" font-size="20">${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][t.getDay()]} ${t.getDate()}.</text>`).join('');
+  const grenzLinien = sichtbar.map((g, i) => `<line x1="${L}" x2="${B - R}" y1="${y(g).toFixed(1)}" y2="${y(g).toFixed(1)}" class="s-grenze" stroke-width="2.5" stroke-dasharray="8 6"/><text x="${B - R - 6}" y="${(y(g) - 8).toFixed(1)}" text-anchor="end" class="t-hi" font-size="19" font-weight="700">${esc((p.grenzNamen || [])[i] || '')} · ${g} cm</text>`).join('');
+  return `<div class="gross-zeile"><div class="gross-wert">${esc(p.wert)}<span class="einheit"> cm</span></div><div class="gross-info"><div class="pegel-trend">${esc(p.trend.pfeil)} ${esc(p.trend.text)}</div>${stufenPille(p)}</div><div class="gross-hinweis">Verlauf der letzten ${Math.max(1, Math.round((t1 - t0) / 864e5))} Tage</div></div>
+<svg class="gross-diagramm" width="${B}" height="${H}" viewBox="0 0 ${B} ${H}" aria-hidden="true">${achse}${tagLinien}
+<path d="${flaeche}" class="c-water" opacity="0.25"/><path d="${linie}" fill="none" class="s-lo" stroke-width="4" stroke-linejoin="round"/>${grenzLinien}
+<circle cx="${x(t1).toFixed(1)}" cy="${y(pts[pts.length - 1][1]).toFixed(1)}" r="7" class="c-hi"/></svg>`;
+}
+
+// Regenradar als Film: das Bild malt app.js in die Leinwand
+function radarGross(k, film) {
+  const status = !film ? 'Radarfilm wird geladen …' : film.fehler ? 'Radar gerade nicht erreichbar' : '';
+  return `<div class="radar-gross">
+<div class="radar-buehne"><canvas id="radar-film" width="1040" height="1040"></canvas>${status ? `<div class="radar-status">${esc(status)}</div>` : ''}</div>
+<div class="radar-seite">
+<div class="k-titel radar-text${k.bald || k.regnet ? ' ton-lo' : ''}">${esc(k.text)}</div>
+<div class="k-unter">${esc(k.unter)}</div>
+<div class="radar-zeit" id="radar-zeit"></div>
+<div class="radar-leiste"><div class="radar-leiste-fill" id="radar-fortschritt"></div><div class="radar-jetzt-marke" id="radar-jetzt"></div></div>
+<div class="radar-legende"><span><i class="lg-1"></i>leicht</span><span><i class="lg-2"></i>mäßig</span><span><i class="lg-3"></i>kräftig</span><span><i class="lg-4"></i>stark</span></div>
+<div class="k-klein">Kreise: 10, 20 und 30 km um Kapellen. DWD-Radar über Bright Sky, rund 1 Stunde zurück und 1 Stunde Vorhersage.</div>
+</div></div>`;
+}
+
+function abfallGross(k) {
+  const zeilen = (k.naechste || []).map((t) => `<div class="abfall-zeile"><div class="abfall-tag">${esc(t.text)}</div><div class="abfall-tonnen">${t.arten.map((a) => tonne(a, 44)).join('')}</div><div class="abfall-was">${esc(t.namen.join(' · '))}</div></div>`).join('');
+  return `<div class="abfall-liste">${zeilen || '<div class="gross-leer">Keine weiteren Termine im Kalender</div>'}</div>`;
+}
+
+// Höchst- und Tiefstwert dieses Kalendertags für jedes Jahr seit 1940
+function rueckblickGross(k) {
+  const B = 1100, H = 400, L = 60, R = 20, O = 20, U = 44;
+  const r = k.reihe;
+  const lo = Math.floor(Math.min(...r.map((e) => e.min)) / 5) * 5 - 2, hi = Math.ceil(Math.max(...r.map((e) => e.max)) / 5) * 5 + 2;
+  const n = r.length, bw = (B - L - R) / n;
+  const x = (i) => L + i * bw + bw / 2;
+  const y = (v) => O + (1 - (v - lo) / (hi - lo)) * (H - O - U);
+  let achse = '';
+  for (let v = Math.ceil(lo / 5) * 5; v <= hi; v += 5) achse += `<line x1="${L}" x2="${B - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="s-linie" stroke-opacity="${v === 0 ? 0.7 : 0.25}"/><text x="${L - 8}" y="${(y(v) + 7).toFixed(1)}" text-anchor="end" class="t-muted" font-size="19">${esc(fmtTemp(v))}</text>`;
+  const balken = r.map((e, i) => {
+    const cls = e.jahr === k.jahr ? 'rb-damals' : e.jahr === k.warm.jahr ? 'rb-warm' : e.jahr === k.kalt.jahr ? 'rb-kalt' : 'rb-normal';
+    return `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(e.max).toFixed(1)}" y2="${y(e.min).toFixed(1)}" class="${cls}" stroke-width="${Math.max(3, bw * 0.62).toFixed(1)}" stroke-linecap="round"/>`;
+  }).join('');
+  const jahre = r.map((e, i) => (e.jahr % 10 === 0 ? `<text x="${x(i).toFixed(1)}" y="${H - U + 30}" text-anchor="middle" class="t-muted" font-size="19">${e.jahr}</text>` : '')).join('');
+  const diff = k.frueher.max != null && k.spaeter.max != null ? Math.round((k.spaeter.max - k.frueher.max) * 10) / 10 : null;
+  return `<div class="rb-fakten">
+<div><span class="rb-punkt rb-damals"></span>${k.tagText} ${k.jahr}: <b>${esc(fmtTemp(k.max))} / ${esc(fmtTemp(k.min))}</b>, ${esc(regenText(k.regen))}</div>
+<div><span class="rb-punkt rb-warm"></span>Am wärmsten: <b>${esc(fmtTemp(k.warm.wert))}</b> (${k.warm.jahr})</div>
+<div><span class="rb-punkt rb-kalt"></span>Am kältesten: <b>${esc(fmtTemp(k.kalt.wert))}</b> (${k.kalt.jahr})</div>
+${diff != null ? `<div>Höchstwert im Schnitt: ${k.frueher.von}–${k.frueher.bis} <b>${esc(fmtZahl(k.frueher.max))}°</b>, ${k.spaeter.von}–${k.spaeter.bis} <b>${esc(fmtZahl(k.spaeter.max))}°</b></div>` : ''}
+</div>
+<svg class="gross-diagramm" width="${B}" height="${H}" viewBox="0 0 ${B} ${H}" aria-hidden="true">${achse}${balken}${jahre}</svg>
+<div class="gross-quelle">Balken: Tiefst- bis Höchstwert des Tages. Modellwerte (ERA5, Open-Meteo) für Kapellen, keine Messstation.</div>`;
 }

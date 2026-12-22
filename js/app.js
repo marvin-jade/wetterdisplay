@@ -1,7 +1,8 @@
 // Steuerung: Daten regelmäßig holen, Ansicht wechseln, neu zeichnen.
 
 import { INTERVALL, FOTO_ORDNER } from './config.js';
-import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, holeRadar, holeRhein, holeAbfall, ausCache } from './data.js';
+import { holeWetter, holeWarnungen, holePegel, holePollen, holeNormalwerte, holeVersion, holeRadar, holeRhein, holeAbfall, holeRadarFilm, holeRueckblick, ausCache } from './data.js';
+import { radarFilmStarten, radarFilmStoppen } from './radarfilm.js';
 import { baueModell, pillenModell, fmtUhr, SPRUECHE, festtag } from './model.js';
 import { renderSeite } from './render.js';
 import { ladeFotos, zeigeFotoEinstellungen } from './fotos.js';
@@ -19,7 +20,37 @@ const zustand = {
   fotos: {},
   ordner: { gesicht: {}, nachmittag: [] },
   fotoModus: false, fotoNr: -1, fotoSeit: 0, vollbild: false,
+  rueckblick: null,
+  gross: null, grossBis: 0, radarFilm: null, // große Ansicht einer Kachel
 };
+
+const GROSS_DAUER = 2 * 60 * 1000; // große Ansicht schließt nach 2 Minuten von selbst
+let grossTimer = null;
+
+async function radarFilmLaden() {
+  // höchstens alle 5 Minuten neu (ca. 0,5 MB)
+  if (zustand.radarFilm && !zustand.radarFilm.fehler && Date.now() - zustand.radarFilm.geladen < 5 * 60e3) return;
+  if (demoName) {
+    const { radarFilmDemo } = await import('./demo.js');
+    zustand.radarFilm = { ...radarFilmDemo(jetzt()), geladen: Date.now() };
+  } else {
+    try {
+      zustand.radarFilm = { ...(await holeRadarFilm()), geladen: Date.now() };
+    } catch (err) {
+      console.warn('Radarfilm', err);
+      zustand.radarFilm = { fehler: true, geladen: Date.now() };
+    }
+  }
+  zeichnen();
+}
+
+function grossOeffnen(key) {
+  zustand.gross = key;
+  zustand.grossBis = Date.now() + GROSS_DAUER;
+  clearTimeout(grossTimer);
+  grossTimer = setTimeout(() => { zustand.gross = null; zeichnen(); }, GROSS_DAUER);
+  if (key.startsWith('radar')) radarFilmLaden();
+}
 
 const buehne = document.getElementById('buehne');
 let letztesHtml = '';
@@ -126,12 +157,16 @@ function zeichnen() {
   if (festTest && m.papa) Object.assign(m.papa, { blase: festTest.text, fest: festTest.art });
   const pille = pillenModell(zustand.ansicht === 'idar' ? zustand.wetter : zustand.wetterIdar, t);
   // Uhr und Countdown werden separat gesetzt, damit Animationen nicht jede Sekunde neu starten
-  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m), vollbild: zustand.vollbild, akku: akkuStand() });
+  const html = renderSeite({ ...m, uhr: '' }, { pille, countdown: '', fotos: aktuelleFotos(t), nachmittagsFoto: nachmittagsFoto(m), fotosMoeglich: fotosMoeglich(m), vollbild: zustand.vollbild, akku: akkuStand(),
+    gross: zustand.gross && Date.now() < zustand.grossBis ? zustand.gross : null, radarFilm: zustand.radarFilm });
   if (html !== letztesHtml) {
     morph(buehne, html);
     letztesHtml = html;
     temperaturLaufen();
   }
+  const leinwand = document.getElementById('radar-film');
+  if (leinwand && zustand.radarFilm?.bilder) radarFilmStarten(leinwand, zustand.radarFilm, jetzt);
+  else if (!leinwand) radarFilmStoppen();
   const uhr = document.getElementById('uhr');
   if (uhr) uhr.textContent = fmtUhr(t);
   const cd = buehne.querySelector('.countdown');
@@ -151,7 +186,12 @@ function skalieren() {
 buehne.addEventListener('click', (e) => {
   const knopf = e.target.closest('[data-aktion]');
   if (!knopf) return;
-  if (knopf.dataset.aktion === 'fotos') {
+  if (knopf.dataset.aktion === 'gross') {
+    grossOeffnen(knopf.dataset.gross);
+  } else if (knopf.dataset.aktion === 'klein') {
+    zustand.gross = null;
+    clearTimeout(grossTimer);
+  } else if (knopf.dataset.aktion === 'fotos') {
     // bei jedem Öffnen mit dem nächsten Foto anfangen
     zustand.fotoModus = true;
     zustand.fotoNr += 1;
@@ -186,6 +226,7 @@ const QUELLEN = {
   rhein: [INTERVALL.rhein, async () => { zustand.rhein = await holeRhein(); }],
   abfall: [INTERVALL.abfall, async () => { zustand.abfall = await holeAbfall(); }],
   normal: [24 * 3600e3, async () => { zustand.normal = await holeNormalwerte(); }],
+  rueckblick: [24 * 3600e3, async () => { zustand.rueckblick = await holeRueckblick(); }],
 };
 
 async function aktualisieren(alles = false) {
@@ -211,7 +252,7 @@ async function versionPruefen() {
 // ---------- Start ----------
 
 function startDemo() {
-  import('./demo.js').then(({ demoDaten }) => {
+  import('./demo.js').then(({ demoDaten, rueckblickDemo }) => {
     const d = demoDaten(demoName);
     const huelle = (data) => ({ data, t: d.jetzt.getTime(), alt: false });
     Object.assign(zustand, {
@@ -223,6 +264,7 @@ function startDemo() {
       pegel: huelle(d.pegel), pollen: huelle(d.pollen || { current: { european_aqi: 17 }, hourly: {} }), normal: d.normal,
       radar: d.radar ? huelle(d.radar) : null, rhein: d.rhein ? huelle(d.rhein) : null,
       abfall: d.abfall ? huelle(d.abfall) : null,
+      rueckblick: rueckblickDemo(d.jetzt),
     });
     zeichnen();
     ordnerEinlesen();

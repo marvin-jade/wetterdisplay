@@ -153,6 +153,37 @@ function pollenHinweis(pollen) {
   return { icon: 'pollen', ton: 'green', text: `${best.name}: ${best.stufe === 3 ? 'stark' : 'mäßig'}` };
 }
 
+// ---------- Wetter-Rückblick (heute vor … Jahren) ----------
+
+export function rueckblickModell(rb, jetzt) {
+  if (!rb?.tage) return null;
+  const p2 = (n) => String(n).padStart(2, '0');
+  const md = `${p2(jetzt.getMonth() + 1)}-${p2(jetzt.getDate())}`;
+  const reihe = (rb.tage[md] || []).filter((r) => r[1] != null && r[2] != null);
+  if (reihe.length < 10) return null;
+  // Jeden Tag ein anderer Abstand: vor 10, 25, 50 oder 75 Jahren
+  const tagImJahr = Math.floor((jetzt - new Date(jetzt.getFullYear(), 0, 0)) / 86400000);
+  const versatz = [10, 25, 50, 75][tagImJahr % 4];
+  const damals = reihe.find((r) => r[0] === jetzt.getFullYear() - versatz) || reihe[0];
+  const warm = reihe.reduce((a, r) => (r[1] > a[1] ? r : a));
+  const kalt = reihe.reduce((a, r) => (r[2] < a[2] ? r : a));
+  const schnitt = (rs) => (rs.length ? Math.round((rs.reduce((s, r) => s + r[1], 0) / rs.length) * 10) / 10 : null);
+  const erste = reihe.slice(0, 30), letzte = reihe.slice(-30);
+  return {
+    jahr: damals[0], vor: jetzt.getFullYear() - damals[0], max: damals[1], min: damals[2], regen: damals[3],
+    tagText: `${jetzt.getDate()}. ${MONAT[jetzt.getMonth()]}`,
+    warm: { jahr: warm[0], wert: warm[1] }, kalt: { jahr: kalt[0], wert: kalt[2] },
+    reihe: reihe.map((r) => ({ jahr: r[0], max: r[1], min: r[2] })),
+    frueher: { von: erste[0][0], bis: erste[erste.length - 1][0], max: schnitt(erste) },
+    spaeter: { von: letzte[0][0], bis: letzte[letzte.length - 1][0], max: schnitt(letzte) },
+  };
+}
+
+// Schlüssel einer Kachel (Überblenden, große Ansicht)
+export const kachelSchluessel = (k) => `${k.typ}-${k.fluss || ''}`;
+// Diese Kacheln lassen sich antippen und groß öffnen
+export const GROSS_TYPEN = new Set(['pegel', 'radar', 'abfall', 'rueckblick']);
+
 // ---------- Feiertagsgrüße ----------
 
 // Ostersonntag (Gaußsche Osterformel, Variante nach Meeus/Jones/Butcher)
@@ -304,6 +335,7 @@ function pegelModell(s, jetzt) {
   return {
     name: s.name, wert: Math.round(s.value), stufe, stufenText, trend,
     grenze: grenzen[0], grenzeName: s.info ? 'Info-Stufe' : 'Meldehöhe',
+    grenzen: grenzen.filter((g) => g != null), grenzNamen: s.info ? ['Info 1', 'Info 2', 'Info 3'] : ['Meldehöhe'],
     serie, alt, standText: alt ? `Stand ${fmtUhr(datenZeit)}${isoTag(datenZeit) !== isoTag(jetzt) ? ` (${datenZeit.getDate()}.${datenZeit.getMonth() + 1}.)` : ''}` : null,
     ersatz: s.ersatz,
   };
@@ -311,7 +343,7 @@ function pegelModell(s, jetzt) {
 
 // ---------- Hauptfunktion ----------
 
-export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warnungenIdar, pegel, pollen, normal, radar, rhein, abfall, takt: taktVorgabe }) {
+export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warnungenIdar, pegel, pollen, normal, radar, rhein, abfall, rueckblick, takt: taktVorgabe }) {
   const ort = ansicht === 'idar' ? 'idar' : 'kapellen';
   const wRes = ort === 'idar' ? wetterIdar : wetter;
   const w = wRes?.data;
@@ -428,6 +460,7 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
 
   // Kacheln
   const kacheln = [];
+  const details = {}; // große Ansicht, auch für gerade nicht sichtbare Wechselkacheln
   const wind = {
     jetzt: cur.wind_gusts_10m ?? 0,
     richtung: RICHTUNG[Math.round(((cur.wind_direction_10m ?? 0) % 360) / 45) % 8],
@@ -466,8 +499,11 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
       ...(radarM ? [{ typ: 'radar', ...radarM }] : []),
       { typ: 'mond', ...mondModell(jetzt) },
     ];
+    const rueckM = rueckblickModell(rueckblick, jetzt);
+    if (rueckM) dritte.push({ typ: 'rueckblick', ...rueckM });
     const abfallM = abfallModell(abfall, jetzt);
     if (abfallM) dritte.push({ typ: 'abfall', ...abfallM });
+    for (const k of [...fluesse, ...dritte]) details[kachelSchluessel(k)] = k;
     // Vorrang: Tonne raus (Vorabend/Morgen), dann Regen in der nächsten Stunde
     kacheln.push(abfallM?.jetztWichtig ? { typ: 'abfall', ...abfallM }
       : radarM?.bald ? { typ: 'radar', ...radarM } : dritte[takt % dritte.length]);
@@ -496,6 +532,7 @@ export function baueModell({ ansicht, jetzt, wetter, wetterIdar, warnungen, warn
     uhr: fmtUhr(jetzt),
     stand: wRes.alt ? `Stand ${fmtUhr(new Date(wRes.t))}` : null,
     papa: { stimmung, blase, fest: fest?.art || null },
+    details: { ...Object.fromEntries(kacheln.map((k) => [kachelSchluessel(k), k])), ...details },
     warnung,
     jetzt: {
       art, temp: fmtTemp(cur.temperature_2m), text,
@@ -681,7 +718,7 @@ export function rheinModell(res, jetzt) {
     stufenText: ['Normal', 'Hochwassermarke I', 'Hochwassermarke II'][Math.min(stufe, 2)],
     grenze: marken[0], grenzeName: 'Marke I',
     alt: veraltet, standText: veraltet ? `Stand ${fmtUhr(datenZeit)}` : `Pegel ${RHEIN.name}`,
-    ersatz: false,
+    ersatz: false, serie: r.werte, grenzen: marken, grenzNamen: ['Marke I', 'Marke II'],
   };
 }
 
@@ -780,8 +817,14 @@ export function abfallModell(res, jetzt) {
     wann = naechster.datum === heute ? 'Heute' : naechster.datum === morgen ? 'Morgen'
       : `${WOCHENTAG_KURZ[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.`;
   }
+  // Für die große Ansicht: die nächsten Abfuhrtage
+  const tageListe = [...new Set(a.termine.filter((t) => t.datum >= heute).map((t) => t.datum))].slice(0, 8);
+  const naechste = tageListe.map((tag) => {
+    const d = new Date(tag + 'T12:00');
+    return { text: tag === heute ? 'Heute' : tag === morgen ? 'Morgen' : `${WOCHENTAG_KURZ[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.`, arten: am(tag), namen: am(tag).map((x) => ABFALL_NAME[x]) };
+  });
   return {
-    wann, jetztWichtig, arten,
+    wann, jetztWichtig, arten, naechste,
     namen: arten.map((x) => ABFALL_NAME[x]),
     hinweis: arten.includes('schadstoff') ? a.schadstoffOrt : (jetztWichtig && wann === 'Morgen' ? 'Heute Abend rausstellen' : null),
   };

@@ -65,6 +65,33 @@ export function holePollen() {
   return mitCache('pollen', () => holeJson(url));
 }
 
+// Wetter-Rückblick: Höchst-/Tiefstwert und Niederschlag je Kalendertag seit 1940
+// (ERA5 über das Open-Meteo-Archiv, Modellwerte für Kapellen, keine Messstation).
+// Einmal im Jahr laden; gespeichert als { jahr0, tage: { 'MM-TT': [[max, min, regen], …] } }.
+export async function holeRueckblick() {
+  const jetztJahr = new Date().getFullYear();
+  const c = lesen('rueckblick');
+  if (c && c.data?.bis === jetztJahr - 1) return c.data;
+  const { lat, lon } = ORTE.kapellen;
+  const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}`
+    + `&start_date=1940-01-01&end_date=${jetztJahr - 1}-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FBerlin`;
+  try {
+    const j = await holeJson(url, { timeout: 90000 });
+    const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+    const tage = {};
+    j.daily.time.forEach((d, i) => {
+      const md = d.slice(5);
+      (tage[md] ||= []).push([Number(d.slice(0, 4)), r1(j.daily.temperature_2m_max[i]), r1(j.daily.temperature_2m_min[i]), r1(j.daily.precipitation_sum[i])]);
+    });
+    const data = { von: 1940, bis: jetztJahr - 1, tage };
+    schreiben('rueckblick', data);
+    return data;
+  } catch (err) {
+    console.warn('Rückblick nicht ladbar', err);
+    return c ? c.data : null;
+  }
+}
+
 // Langjähriges Mittel (ERA5, 1991–2020) der Tagesmitteltemperatur je Kalendertag,
 // geglättet über ±7 Tage. Wird einmal geladen und ein Jahr lang behalten.
 export async function holeNormalwerte() {
@@ -164,6 +191,14 @@ export const holeRadar = () => mitCache('radar', async () => {
   };
 });
 
+// Großes Radar (Film): 40 km Umkreis, nur bei Bedarf geladen (ca. 0,5 MB).
+// Bright Sky liefert etwa 1 Stunde Rückblick und 1 Stunde Vorhersage in 5-Minuten-Schritten.
+export async function holeRadarFilm() {
+  const o = ORTE.kapellen;
+  const j = await holeJson(`https://api.brightsky.dev/radar?lat=${o.lat}&lon=${o.lon}&distance=40000&format=plain`, { timeout: 30000 });
+  return { pos: j.latlon_position, bilder: j.radar.map((r) => ({ t: r.timestamp, g: r.precipitation_5 })) };
+}
+
 // ---------- Rheinpegel (PEGELONLINE) ----------
 
 const PEGELONLINE = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/';
@@ -172,7 +207,7 @@ export const holeRhein = () => mitCache('rhein', async () => {
   const st = encodeURIComponent(RHEIN.station);
   const [info, werte] = await Promise.all([
     holeJson(`${PEGELONLINE}${st}.json?includeTimeseries=true&includeCharacteristicValues=true`),
-    holeJson(`${PEGELONLINE}${st}/W/measurements.json?start=P1D`),
+    holeJson(`${PEGELONLINE}${st}/W/measurements.json?start=P7D`),
   ]);
   const w = info.timeseries.find((t) => t.shortname === 'W');
   const kenn = Object.fromEntries((w?.characteristicValues || []).map((c) => [c.shortname, c.value]));
